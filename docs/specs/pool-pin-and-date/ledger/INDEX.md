@@ -10,5 +10,6 @@ Warm cache for forward-propagating learnings. One row per ledger entry with its
 ## Domain
 
 ## Decisions
+- `decision-alarm-owns-the-unpin.md` — [general] — a closed, pinned pool owes the alarm one unpin, retried
 
 ## Workarounds

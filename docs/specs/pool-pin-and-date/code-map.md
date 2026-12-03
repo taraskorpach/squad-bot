@@ -12,6 +12,11 @@ needs to know exist to navigate the code — not every file that's touched.
 
 | File | Why we care | Ledger |
 |------|-------------|--------|
+| `src/pools/pool-card.ts` | `postCard` pins after the opening tags (private `pinCard`); `unpinCard(room, pool)` unpins by id and clears `pinned` | `decision-alarm-owns-the-unpin.md` |
+| `src/pools/pool-timers.ts` | `dueTimes` splits open and closed pools; a closed, pinned pool owes `unpin`; the midnight relabel is for open cards only | `decision-alarm-owns-the-unpin.md` |
+| `src/pools/pool-store.ts` | `Pool.pinned`, `markPinned`, `poolsWithTimers` (the alarm's schedule) | `decision-alarm-owns-the-unpin.md` |
+| `src/pools/pool-alarm.ts` | Runs `unpin` from `ACTIONS`; `giveUp` forgets a refused unpin | |
+| `src/chat/schema.ts` | Migration 7: `pools.pinned` | |
 
 ## External references
 
