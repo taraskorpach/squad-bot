@@ -1,0 +1,41 @@
+---
+needs: [2]
+same-files-as: [3]
+---
+
+# Phase 4 — Another day
+
+**Goal:** The menu's time step gets 📅 Інший день: tomorrow and the six days after it, then an hour and the minutes; the card and the messages name the day.
+
+**Outcome:** A pool opens for tomorrow at any time or for any day of the coming week; its card reads `сб 05.12 о 21:00` until the day comes, then `завтра` and `сьогодні`. Free. Low risk: pools for today work as before; a pool for later stays open, and pinned, until three hours after its start.
+
+**Files to touch:**
+- `src/kyiv-time.ts`, `src/texts.ts`
+- `src/pools/pool-format.ts`, `src/pools/pool-messages.ts`, `src/pools/pool-actions.ts`
+- `src/pools/pool-menu.ts`, `src/pools/pool-menu-taps.ts`
+- `test/kyiv-time.test.ts`, `test/pools/pool-format.test.ts`, `test/pools/pool-messages.test.ts`, `test/pools/pool-menu.test.ts`, `test/pools/pool-menu-taps.test.ts`, `test/pools/pool-callbacks.test.ts`
+
+## Implementation guidance
+
+- **The calendar first**, pure, in `src/kyiv-time.ts` (`technical.md` → *The Kyiv calendar*):
+  Temporal stays there, and callers get `CalendarDay` and instants. Test a day step whose dates
+  cross 31.03.2030 and 27.10.2030.
+- **Then the labels**, table-driven from design.md's table: `startLabel`, `openingWhen`,
+  `squadCompleteText`, `closedByAuthorText`. A pool for today reads exactly as before; the existing
+  tests guard that.
+- **Then the button data and screens**: the `d…` codes, the 📅 button beside 🕓, the day step, the
+  hour and minute steps for a date. A date in the data is the date itself, never an offset.
+- **Then the taps**: `on` opens at `instantOn(date, time)`; a moment at or before the clock toasts
+  and shows the day step afresh.
+
+## Deliverables
+
+- [ ] Kyiv calendar (pure): the seven dates after today, a date's and an instant's weekday, a time on a date as an instant, real-date checks, across both DST changes
+- [ ] Labels: two or more days ahead reads `сб 05.12 о 21:00` on the card and in `/pools`, `на суботу, 05.12 о 21:00` in the opening message; the squad-complete and author-close messages name a later day; today's read as before
+- [ ] Button data and screens (pure): 📅 Інший день beside 🕓 Інший час, the day step, the hour and minute steps for a date (`d…`), under 64 bytes; an unreal date decodes to nothing
+- [ ] Taps: a chosen day and time opens the pool at that moment in Kyiv; a moment already past toasts `Цей час уже минув — обери інший` and shows the day step afresh
+
+## Phase-local notes
+
+- The midnight relabel needs no change: `relabelsAtMidnight` compares `startLabel` before and after
+  midnight, and a label two or more days ahead doesn't change until the day before.
