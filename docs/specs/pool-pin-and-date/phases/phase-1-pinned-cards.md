@@ -37,7 +37,7 @@ the unpin is retried, and the alarm owns it.
 
 - [x] Migration 7: `pools.pinned`, 0 for every pool so far, read as `Pool.pinned` and written by `markPinned`
 - [x] A posted card is pinned without a notification after its opening tags, by `/pool` and by the alarm's late post, and the pool remembers it; a refused pin is logged, the tags still go out, and nothing is remembered
-- [ ] A closed pool whose card is pinned gets the `unpin` timer action: the alarm unpins the card by its id right after ✖️, the auto-close or a give-up close, tries a refusal again after 1, 2 and 4 minutes, then gives up
+- [x] A closed pool whose card is pinned gets the `unpin` timer action: the alarm unpins the card by its id right after ✖️, the auto-close or a give-up close, tries a refusal again after 1, 2 and 4 minutes, then gives up
 - [ ] mvp's design.md and the README say cards are pinned while open
 
 ## Phase-local notes
