@@ -30,6 +30,7 @@ const pool: Pool = {
 	drawn: false,
 	startPinged: false,
 	timerAttempts: 0,
+	pinned: false,
 };
 
 const lineup = (fields: Partial<Lineup>): Lineup => ({

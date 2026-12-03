@@ -74,6 +74,7 @@ describe('openPoolsText', () => {
 		drawn: false,
 		startPinged: false,
 		timerAttempts: 0,
+		pinned: false,
 		...fields,
 	});
 
@@ -209,6 +210,7 @@ describe('a pool without a seat limit', () => {
 			drawn: false,
 			startPinged: false,
 			timerAttempts: 0,
+			pinned: false,
 		};
 
 		expect(

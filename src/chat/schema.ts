@@ -132,6 +132,12 @@ export const MIGRATIONS: readonly Migration[] = [
 			CREATE INDEX idx_events_kind_ref ON events (kind, ref);
 		`,
 	},
+	{
+		id: 7,
+		description: 'a pool remembers its card is pinned, so the alarm can take it down',
+		// 0 for every pool so far: no card was pinned before this migration.
+		sql: 'ALTER TABLE pools ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0',
+	},
 ];
 
 /** Each migration commits with its own row, so one that fails halfway leaves nothing behind. */

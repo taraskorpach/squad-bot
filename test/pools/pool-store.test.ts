@@ -1,6 +1,6 @@
 import { runInDurableObject } from 'cloudflare:test';
 import { describe, expect, it } from 'vitest';
-import { insertPool, type NewPool, poolById } from '../../src/pools/pool-store';
+import { insertPool, markPinned, type NewPool, poolById } from '../../src/pools/pool-store';
 import { freshRoom } from '../helpers/rooms';
 
 const MAFIA: NewPool = { game: 'Мафія', authorId: 1, openedAt: 1_000, closesAt: 2_000 };
@@ -26,5 +26,21 @@ describe('a pool without a seat limit', () => {
 		});
 
 		expect(read?.size).toBe(8);
+	});
+});
+
+describe('a pinned card', () => {
+	it('is not pinned when the pool opens, is once marked, and is not once unmarked', async () => {
+		const read = await runInDurableObject(freshRoom(), (_room, state) => {
+			const { sql } = state.storage;
+			const id = insertPool(sql, MAFIA);
+			const opened = poolById(sql, id)?.pinned;
+			markPinned(sql, id, true);
+			const pinned = poolById(sql, id)?.pinned;
+			markPinned(sql, id, false);
+			return [opened, pinned, poolById(sql, id)?.pinned];
+		});
+
+		expect(read).toEqual([false, true, false]);
 	});
 });

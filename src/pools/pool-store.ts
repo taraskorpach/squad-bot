@@ -27,6 +27,8 @@ export interface Pool {
 	timerAttempts: number;
 	/** No timer action of this pool runs before this, after a failure. */
 	timerRetryAt?: number;
+	/** Telegram accepted the card's pin, and no unpin since. */
+	pinned: boolean;
 }
 
 export type NewPool = Pick<
@@ -51,6 +53,7 @@ type PoolRow = {
 	start_pinged: number;
 	timer_attempts: number;
 	timer_retry_at: number | null;
+	pinned: number;
 };
 
 export function insertPool(sql: SqlStorage, pool: NewPool): number {
@@ -103,6 +106,10 @@ export function openPools(sql: SqlStorage): Pool[] {
 
 export function markSquadAnnounced(sql: SqlStorage, poolId: number): void {
 	sql.exec('UPDATE pools SET squad_announced = 1 WHERE id = ?', poolId);
+}
+
+export function markPinned(sql: SqlStorage, poolId: number, pinned: boolean): void {
+	sql.exec('UPDATE pools SET pinned = ? WHERE id = ?', pinned ? 1 : 0, poolId);
 }
 
 /** Closes a pool that is still open; false when it already was closed. */
@@ -166,5 +173,6 @@ function poolOf(row: PoolRow): Pool {
 		startPinged: row.start_pinged === 1,
 		timerAttempts: row.timer_attempts,
 		timerRetryAt: row.timer_retry_at ?? undefined,
+		pinned: row.pinned === 1,
 	};
 }

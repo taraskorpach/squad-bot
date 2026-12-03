@@ -19,6 +19,7 @@ const pool = (fields: Partial<Pool>): Pool => ({
 	drawn: false,
 	startPinged: false,
 	timerAttempts: 0,
+	pinned: false,
 	...fields,
 });
 
