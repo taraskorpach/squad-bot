@@ -11,7 +11,7 @@ import { runDueTimers } from './pools/pool-alarm';
 import { poolTaps } from './pools/pool-callbacks';
 import { pooling } from './pools/pool-handlers';
 import { poolMenu } from './pools/pool-menu-taps';
-import { openPools } from './pools/pool-store';
+import { poolsWithTimers } from './pools/pool-store';
 import { nextDue } from './pools/pool-timers';
 import { trackShares } from './shares/share-handlers';
 import { countDomikpisik } from './stats/domikpisik-handlers';
@@ -31,9 +31,12 @@ export const FEATURES: readonly Middleware<BotContext>[] = [
 	poolTaps,
 ];
 
-/** The object's alarm. The open pools are its whole schedule, so chat/ imports no feature. */
+/**
+ * The object's alarm. The pools are its whole schedule, the open ones and the closed ones whose
+ * card is still pinned, so chat/ imports no feature.
+ */
 export const TIMERS: Timers = {
-	nextDue: (sql, now) => nextDue(openPools(sql), now),
+	nextDue: (sql, now) => nextDue(poolsWithTimers(sql), now),
 	run: runDueTimers,
 };
 

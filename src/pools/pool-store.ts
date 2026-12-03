@@ -104,6 +104,14 @@ export function openPools(sql: SqlStorage): Pool[] {
 		.map(poolOf);
 }
 
+/** The alarm's schedule: every open pool, and every closed one whose card is still pinned. */
+export function poolsWithTimers(sql: SqlStorage): Pool[] {
+	return sql
+		.exec<PoolRow>("SELECT * FROM pools WHERE status = 'open' OR pinned = 1 ORDER BY opened_at, id")
+		.toArray()
+		.map(poolOf);
+}
+
 export function markSquadAnnounced(sql: SqlStorage, poolId: number): void {
 	sql.exec('UPDATE pools SET squad_announced = 1 WHERE id = ?', poolId);
 }

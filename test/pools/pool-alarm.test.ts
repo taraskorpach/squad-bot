@@ -137,6 +137,79 @@ describe('the auto-close', () => {
 			'Автор: Тарас · 🔒 закрито',
 		]);
 		expect(telegram.callsTo('sendMessage')).toEqual([]);
+		expect(await alarmOf(stub)).toBeLessThanOrEqual(now);
+	});
+
+	it('is followed by the alarm unpinning the card by its id, and then nothing is left', async () => {
+		const stub = await opened('/pool cs2 21:00', kyiv(16, 18));
+		const { cardId } = await cardOf(stub);
+		now = kyiv(17, 0, 1);
+		await runDurableObjectAlarm(stub);
+
+		await runDurableObjectAlarm(stub);
+
+		expect(telegram.callsTo('unpinChatMessage')).toEqual([
+			{ chat_id: CHAT_ID, message_id: cardId },
+		]);
+		expect(await rows(stub, 'SELECT pinned FROM pools')).toEqual([{ pinned: 0 }]);
+		expect(await alarmOf(stub)).toBeNull();
+	});
+});
+
+describe('the unpin', () => {
+	it('is tried again after 1, 2 and 4 minutes when refused, then given up', async () => {
+		const stub = await opened('/pool CS2', kyiv(16, 18));
+		now = kyiv(16, 21);
+		await runDurableObjectAlarm(stub);
+		telegram.fail(
+			'unpinChatMessage',
+			{ status: 400, description: 'message to unpin not found' },
+			4,
+		);
+		const tries: unknown[] = [];
+
+		for (const wait of [0, 1, 2, 4]) {
+			now += wait * MINUTE;
+			await runDurableObjectAlarm(stub);
+			tries.push(...(await rows(stub, 'SELECT pinned, timer_attempts, timer_retry_at FROM pools')));
+		}
+
+		expect(telegram.callsTo('unpinChatMessage')).toHaveLength(4);
+		expect(tries).toEqual([
+			{ pinned: 1, timer_attempts: 1, timer_retry_at: kyiv(16, 21, 1) },
+			{ pinned: 1, timer_attempts: 2, timer_retry_at: kyiv(16, 21, 3) },
+			{ pinned: 1, timer_attempts: 3, timer_retry_at: kyiv(16, 21, 7) },
+			{ pinned: 0, timer_attempts: 0, timer_retry_at: null },
+		]);
+		expect(await alarmOf(stub)).toBeNull();
+	});
+
+	it('takes down the card of a pool closed without its final card, as a given-up close leaves it', async () => {
+		const stub = await opened('/pool cs2 21:00', kyiv(16, 18));
+		const { cardId } = await cardOf(stub);
+		await runInDurableObject(stub, (_room, state) => {
+			state.storage.sql.exec("UPDATE pools SET status = 'closed', closed_by = 'auto'");
+		});
+
+		await runDurableObjectAlarm(stub);
+
+		expect(telegram.callsTo('unpinChatMessage')).toEqual([
+			{ chat_id: CHAT_ID, message_id: cardId },
+		]);
+		expect(await rows(stub, 'SELECT pinned FROM pools')).toEqual([{ pinned: 0 }]);
+	});
+
+	it('is never sent for a pool whose pin Telegram refused', async () => {
+		now = kyiv(16, 18);
+		const stub = await roomWith([pooling, poolTaps], { clock: () => now });
+		telegram.fail('pinChatMessage', { status: 400, description: 'not enough rights' });
+		await stub.handleUpdate(command('/pool CS2', { from: taras, date: now / 1000 }));
+		now = kyiv(16, 21);
+
+		await runDurableObjectAlarm(stub);
+
+		expect(await rows(stub, 'SELECT status FROM pools')).toEqual([{ status: 'closed' }]);
+		expect(telegram.callsTo('unpinChatMessage')).toEqual([]);
 		expect(await alarmOf(stub)).toBeNull();
 	});
 });

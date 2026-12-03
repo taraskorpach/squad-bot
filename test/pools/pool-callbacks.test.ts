@@ -1,4 +1,4 @@
-import { runInDurableObject } from 'cloudflare:test';
+import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import type { User } from 'grammy/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { poolTaps } from '../../src/pools/pool-callbacks';
@@ -313,6 +313,18 @@ describe('✖️', () => {
 		expect(await rows(card.stub, 'SELECT status, closed_by FROM pools')).toEqual([
 			{ status: 'closed', closed_by: 'author' },
 		]);
+	});
+
+	it("is followed by the alarm unpinning the author's card by its id", async () => {
+		const card = await poolOf(5);
+		await card.stub.handleUpdate(tapOn(card, 'close', taras));
+
+		await runDurableObjectAlarm(card.stub);
+
+		expect(telegram.callsTo('unpinChatMessage')).toEqual([
+			{ chat_id: CHAT_ID, message_id: card.cardId },
+		]);
+		expect(await rows(card.stub, 'SELECT pinned FROM pools')).toEqual([{ pinned: 0 }]);
 	});
 
 	it('stays open when anyone but the author presses it', async () => {

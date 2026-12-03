@@ -100,6 +100,21 @@ async function pinCard(room: RoomAccess, poolId: number, messageId: number): Pro
 }
 
 /**
+ * Takes a closed pool's card off the pinned bar, named by its id: without one, Telegram unpins
+ * the newest pin, whoever made it. True once Telegram accepts, and the pool forgets the pin.
+ */
+export async function unpinCard(room: RoomAccess, pool: Pool): Promise<boolean> {
+	const { messageId } = pool;
+	const unpinned =
+		messageId === undefined ||
+		(await attempt('pools: unpinning the card', () =>
+			room.api.unpinChatMessage(room.chatId, messageId),
+		)) !== undefined;
+	if (unpinned) room.write((sql) => markPinned(sql, pool.id, false));
+	return unpinned;
+}
+
+/**
  * Edits the card when its render changed. `card_render` is written only once Telegram accepts,
  * so a failed edit is tried again by the next render; "message is not modified" counts.
  */
