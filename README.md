@@ -48,7 +48,8 @@ is missing on the Worker.
    - The GitHub Actions secrets `CLOUDFLARE_API_TOKEN` (a token from the "Edit Cloudflare
      Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.
 2. **Add the bot to the chat** as an admin with only the right to pin messages. Admins receive
-   every message, so privacy mode can stay on.
+   every message, so privacy mode can stay on, and the bot pins each open pool's card with that
+   right.
 3. **Find the chat's id.** Put `BOT_TOKEN` in `.prod.vars`, post any message in the chat, then
    run:
 

@@ -91,7 +91,8 @@ isn't counted, judged by when each was sent (Taras, 2026-11-17).
 ### A pool's life
 ```
             /pool [гра] [розмір] [час]
-                       │  card posted (author already "Граю"), then everyone else tagged
+                       │  card posted (author already "Граю"), then everyone else tagged,
+                       │  then the card is pinned in silence
                        ▼
    ┌─────────────────── open ───────────────────┐
    │ ✅ / ❌ taps and /join update the card       │
@@ -105,10 +106,12 @@ isn't counted, judged by when each was sent (Taras, 2026-11-17).
                           │
       ✖️ by the author ────┤──── start + 3 h (or opening + 3 h)
                           ▼
-                       closed: the card turns final and loses its buttons
+                       closed: the card turns final and loses its buttons; the alarm
+                               unpins it
 ```
 `/pool` with nothing after it opens a menu that builds the same pool with buttons, and a pool
-can have no seat limit (`docs/specs/pool-menu/design.md`).
+can have no seat limit (`docs/specs/pool-menu/design.md`). An open pool's card is pinned, and unpinned once
+the pool closes (`docs/specs/pool-pin-and-date/design.md` → *The pin's life*).
 
 ### `/join`
 - As a reply to a card, or to any message the bot posted for a pool (a ping, an announcement):
@@ -333,7 +336,7 @@ A repeat within 30 s of the last tagging gets a 👌 reaction instead.
 - Everything the brief lists: a ready check, named tag groups, votes on game or time, counting
   anything from before the bot joined, serving other groups.
 - Editing a pool's time or size after opening: close it and open a new one.
-- Reposting a deleted card; pinning cards.
+- Reposting a deleted card. (Pinning cards came with `docs/specs/pool-pin-and-date/`.)
 
 ## UX rationale
 - **One card, separate pings.** Edits never notify, so every moment that needs attention
