@@ -33,9 +33,11 @@ Product decisions are Taras's, from this spec's create session on 2026-12-03, un
 | Pinning | Every pool's card is pinned when it posts, and unpinned when the pool closes | Pinning only pools for later days; pinning the opening message | "треба закріплювати повідомлення з пул коли воно створюється… коли пул закрився — відкріпити"; the card is what people answer |
 | When to unpin | When the pool closes, by ✖️ or three hours after its start | At the start time | "коли пул закрився"; late joiners still use the card while the game runs |
 | The pin's notification | Silent | Telegram's default, which notifies everyone | The opening message already tags everyone; a second notification for the same pool is noise (*create*) |
-| The "pinned" line | Left as Telegram posts it | Deleting it | Deleting needs the right to delete messages, and the bot has only the pin right; the bot isn't told the line's id either (*create*) |
+| The "pinned" line | Left as Telegram posts it | Deleting it | Deleting it needs the right to delete messages, and the bot has only the pin right (*create*) |
+| When to pin | Right after the opening tags | Before the tags | The tags are the notification and go out once; a cosmetic call mustn't delay them (council, phase 1) |
 | What gets unpinned | The pool's own card, named by its id | Unpinning without an id; unpinning everything | Without an id Telegram unpins the newest pin, which may be a person's (Bot API, `unpinChatMessage`) |
-| A failed pin or unpin | Logged, not retried | A `pinned` column and a timer action that retries | A missed pin is cosmetic and an admin fixes it in two taps; a retry needs a column and an action for closed pools, which the alarm never visits (*create*) |
+| A refused pin | Logged, not retried | Retrying it through the alarm | A missed pin leaves the chat as it is today (*create*) |
+| A refused unpin | The alarm tries again after 1, 2 and 4 minutes, then gives up | Logging it once | A closed card left pinned is the very thing this feature removes; the pool remembers its card is pinned, and the alarm takes it down, as it already posts a card that didn't go out (council, phase 1) |
 | Opening a pool | The menu only: `/pool`, with anything after it or not, opens the menu | Keeping the typed `/pool гра розмір час` | "забрати cli /pool… залишити тільки варіацію з меню інтерактивним" |
 | Other games | ✏️ Інша гра: the author writes the name in reply to the menu | Only CS2 and Мафія; a longer fixed list of buttons | Taras chose it: any game the friends pick up later works without a deploy |
 | A game's name | Any text: one line, 1–32 characters, spaces allowed | One word, as the typed form had | One word existed only because `/pool dota 2` couldn't tell the 2 from a size (*create*) |
@@ -51,14 +53,15 @@ Product decisions are Taras's, from this spec's create session on 2026-12-03, un
 ## The pin's life
 
 ```
- card posted (by the menu, or late by the alarm)
+ card posted (by the menu, or late by the alarm), then the opening tags
       │  pinned silently; Telegram adds its grey "pinned a message" line
       ▼
  open: the card sits in the pinned bar, with any other open pool's card
       │
  ✖️ by the author ──┤── three hours after the start (or after opening, for a pool "now")
       ▼
- closed: the card turns final, then is unpinned
+ closed: the card turns final; right after, the alarm unpins it
+         (a refusal: again after 1, 2 and 4 minutes, then given up)
 ```
 
 ## The menu, end to end
@@ -187,11 +190,15 @@ The other commands keep their lines (`docs/specs/mvp/design.md` → *Command men
 - **Two pools open.** Both cards are pinned. Telegram's bar shows the newest pin; a tap on the bar
   steps through the others.
 - **A person's pin** stays: the bot unpins only its own cards, each by its id.
-- **A card unpinned by hand** stays unpinned; the close's unpin changes nothing.
-- **The bot without the pin right.** Cards post as before, unpinned; the failures are logged.
-- **A deleted card** has nothing to unpin.
-- **Pools open at the deploy** were never pinned. Their close sends an unpin that changes nothing.
+- **A card unpinned by hand** stays unpinned. If Telegram refuses the close's unpin for it, the
+  alarm tries three more times and gives up.
+- **The bot without the pin right.** Cards post as before, unpinned; the refusals are logged, and
+  a pool whose pin was refused has nothing to unpin.
+- **A deleted card** can't be unpinned: the alarm's tries are refused, and it gives up.
+- **Pools open at the deploy** were never pinned, and their close unpins nothing.
 - **A card the alarm posts late** is pinned then.
+- **A close the alarm gives up on** (it closes the pool without its final card) still has its card
+  unpinned.
 - **A pool for a later day** stays open, and pinned, until three hours after its start: up to
   eight days. Its opening tags everyone that day; the start ping comes on the day.
 - **`/join` without a reply** joins the newest open pool, which may be one for a later day. A
@@ -219,5 +226,5 @@ The other commands keep their lines (`docs/specs/mvp/design.md` → *Command men
 
 - Dates beyond a week, and typing a date.
 - Remembering typed games as buttons for next time.
-- Deleting Telegram's "pinned" line, and retrying a failed pin or unpin.
+- Deleting Telegram's "pinned" line, and retrying a refused pin.
 - Editing a pool's day or game after it opens: close it and open a new one.

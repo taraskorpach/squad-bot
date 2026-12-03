@@ -1,36 +1,60 @@
 # Pool Pin and Date — Technical
 
-Builds on the pools feature (`docs/specs/mvp/technical.md` → *Pools*) and the menu
-(`docs/specs/pool-menu/technical.md`). One table is new: a menu's typed game, while the menu waits
-for it. Pins live in Telegram only.
+Builds on the pools feature (`docs/specs/mvp/technical.md` → *Pools*, *Timers*) and the menu
+(`docs/specs/pool-menu/technical.md`). Two migrations: a pool remembers its card is pinned, and a
+menu keeps a typed game while it waits for it.
 
 ## Pinned cards (phase 1)
 
-`src/pools/pool-card.ts`, beside `postCard`:
+Shaped by the phase's council (`research/phase-1/2026-12-03-pinned-cards-council-plan.md`): a
+refused pin is cosmetic, a refused unpin leaves a closed card pinned, so only the unpin is retried,
+by the alarm.
 
-- `pinCard(room, messageId)`: `room.api.pinChatMessage(room.chatId, messageId,
-  { disable_notification: true })` inside `attempt('pools: pinning the card', …)`.
-- `unpinCard(room, messageId)`: `room.api.unpinChatMessage(room.chatId, messageId)` inside
-  `attempt('pools: unpinning the card', …)`. `messageId` is a required `number`, so an unpin
-  without an id, which Telegram reads as "the newest pin, whoever made it", can't compile.
-  `unpinAllChatMessages` is never called.
+### Storage: migration 7
 
-Callers:
+```sql
+ALTER TABLE pools ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;
+```
 
-- `postCard` pins right after `saveCard`, before the opening tags. Opening a pool and the alarm's
-  late post both go through it, so every posted card is pinned once. A tap that adopts a
-  card whose id was lost (`adoptCard`) doesn't pin it.
-- `showClose` (`src/pools/pool-actions.ts`) unpins after `refreshCard` has made the card final,
-  before the author's close message, whenever the pool has a `messageId`. Both closes run it: the
-  author's ✖️ (`closeTap`) and the alarm's (`closePool`). The alarm's give-up path, which closes
-  with a bare `closeOpenPool`, doesn't unpin.
+`Pool.pinned: boolean`: Telegram accepted the card's pin, and no unpin has been accepted since.
+Every pool open at the deploy reads `false`. `markPinned(sql, poolId, pinned)` sits in
+`src/pools/pool-store.ts`.
 
-Each call is one `attempt`: a refusal (no pin right, a deleted card, a card not pinned) is logged
-and the next call still goes. Nothing is stored about the pin.
+### The pin
+
+`postCard` (`src/pools/pool-card.ts`) pins after the opening tags: `room.api.pinChatMessage(
+room.chatId, messageId, { disable_notification: true })` inside `attempt('pools: pinning the
+card', …)`, and `markPinned(…, true)` once Telegram accepts. Opening a pool and the alarm's late
+post both run it. A tap that adopts a card whose id was lost (`adoptCard`) doesn't pin it. A
+refusal (no pin right) is logged and never retried.
+
+### The unpin: a timer action
+
+A closed pool whose card is pinned has one timer action, `unpin`, due at once (its `at` is the
+pool's `openedAt`, as `post-card`'s is), held back by `timer_retry_at` after a failure:
+
+- `dueTimes` (`src/pools/pool-timers.ts`): a closed pool gives `unpin` while `pinned`, and nothing
+  else. `nextDue` takes every pool it's handed and lets `dueTimes` decide; the midnight relabel
+  stays for open cards.
+- The schedule's source: `TIMERS.nextDue` (`src/bot.ts`) and `runDueTimers`' action loop read
+  `poolsWithTimers(sql)` (`pool-store.ts`): `status = 'open' OR pinned = 1`. The midnight
+  re-render still loops `openPools`.
+- The action (`ACTIONS` in `pool-alarm.ts`) is `unpinCard(room, pool)` (`pool-card.ts`):
+  `room.api.unpinChatMessage(room.chatId, messageId)` inside `attempt('pools: unpinning the card',
+  …)`, then `markPinned(…, false)` once Telegram accepts; true when done. The id comes from a
+  pinned pool's `messageId`, so the id-less unpin, which Telegram reads as "the newest pin, whoever
+  made it", is never sent. `unpinAllChatMessages` is never called.
+- A refusal goes through `recordTimerFailure` like any timer action: tried again after 1, 2 and 4
+  minutes, then `giveUp` marks the pool unpinned, so the alarm stops.
+
+Every close reaches it without a change to the close: `commitClose` already calls `room.arm()`,
+and the object's queue runs the alarm after the closing task (`src/chat/chat-room.ts:46-48`). The
+author's ✖️, the auto-close and the alarm's give-up close (`giveUp`'s bare `closeOpenPool`) all
+leave a closed, pinned pool. `showClose` stays as it is.
 
 The test fake (`test/helpers/telegram.ts`) answers both methods with `true`;
 `telegram.fail('pinChatMessage', { status: 400, description: 'not enough rights to manage pinned
-messages in the chat' })` gives the refusal.
+messages in the chat' })` gives a refusal. Tests run the unpin with `runDurableObjectAlarm`.
 
 ## The menu only (phase 2)
 
@@ -61,7 +85,7 @@ and the game is CS2 or Мафія until phase 3 adds typed games.
 
 ## A typed game (phase 3)
 
-### Storage: migration 7
+### Storage: migration 8
 
 ```sql
 CREATE TABLE menu_games (
@@ -183,10 +207,14 @@ src/
   kyiv-time.ts            + CalendarDay, daysAfter, weekdays, instantOn                phase 4
   texts.ts                the typed form's copy goes; the name and day steps; weekdays;
                           later-day labels; commandMenu.pool                            phases 2–4
-  chat/schema.ts          migration 7: menu_games                                       phase 3
+  bot.ts                  the alarm's schedule reads poolsWithTimers                    phase 1
+  chat/schema.ts          migration 7: pools.pinned; migration 8: menu_games            phases 1, 3
   pools/
-    pool-card.ts          pinCard, unpinCard; postCard pins                             phase 1
-    pool-actions.ts       showClose unpins; the close message names a later day         phases 1, 4
+    pool-store.ts         Pool.pinned, markPinned, poolsWithTimers                      phase 1
+    pool-card.ts          postCard pins; unpinCard                                      phase 1
+    pool-timers.ts        the unpin action of a closed, pinned pool                     phase 1
+    pool-alarm.ts         runs and gives up the unpin                                   phase 1
+    pool-actions.ts       the close message names a later day                           phase 4
     pool-handlers.ts      /pool always replies with the menu                            phase 2
     pool-args.ts          deleted: startOf to pool-rules.ts, POOL_SIZES to pool-menu.ts  phase 2
     pool-rules.ts         + startOf                                                     phase 2
@@ -208,9 +236,11 @@ docs/specs/mvp/design.md, docs/specs/pool-menu/design.md, README.md             
   and the 32-character limit; the Kyiv calendar across both DST changes; every label in
   design.md's table, today, tomorrow, later and a day behind.
 - **Through the object** (`roomWith`, as the pool tests do): a posted card is pinned without a
-  notification before its tags, by `/pool` and by the alarm; a refused pin still tags; ✖️ and the
-  auto-close unpin the card by its id; `/pool cs2 5 21:00` replies with the menu; ✏️ then the
+  notification after its tags, by `/pool` and by the alarm; a refused pin still tags and leaves
+  nothing to unpin; after ✖️, the auto-close or a give-up close, the alarm unpins the card by its
+  id, and a refused unpin is tried after 1, 2 and 4 minutes, then given up; `/pool cs2 5 21:00`
+  replies with the menu; ✏️ then the
   author's reply moves the menu to the seats step, someone else's reply and a too-long name don't,
   and the typed game opens its pool; 📅 → day → hour → minute opens a pool on that date; a passed
   moment toasts and shows the day step.
-- **Migration 7** on an object holding pools and events from migration 6.
+- **Migrations 7 and 8** on an object holding pools and events from migration 6.

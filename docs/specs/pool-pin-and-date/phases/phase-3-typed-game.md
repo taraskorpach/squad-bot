@@ -9,14 +9,14 @@ needs: [2]
 **Outcome:** Any game can be gathered again from the menu, Dota 2 or Valorant, spaces and all: tap ✏️ Інша гра and reply with its name. Free. Low risk: one new table that holds a name only while its menu is open.
 
 **Files to touch:**
-- `src/chat/schema.ts` (migration 7), `src/pools/menu-store.ts` (new)
+- `src/chat/schema.ts` (migration 8), `src/pools/menu-store.ts` (new)
 - `src/pools/pool-menu.ts`, `src/pools/pool-menu-taps.ts`, `src/texts.ts`
 - `test/chat/schema.test.ts`, `test/pools/pool-menu.test.ts`, `test/pools/pool-menu-taps.test.ts`
 
 ## Implementation guidance
 
-- **Migration first** (`technical.md` → *Storage: migration 7*), tested on an object holding
-  migration 6's data. It is the one change a live object can't take back.
+- **Migration first** (`technical.md` → *Storage: migration 8*), tested on an object holding
+  migration 7's data. It is the one change a live object can't take back.
 - **Then the pure parts**: the game codes `e` and `c` in the button data, the name step and its
   warning, the later steps with a typed name passed in, and `gameName`. `menuScreen` stays pure.
 - **Then the taps and the reply**, through the object: ✏️ asks; the game step and ✖️ forget; the
@@ -28,7 +28,7 @@ needs: [2]
 
 ## Deliverables
 
-- [ ] Migration 7: `menu_games` keeps a menu's typed game by the menu's message id; migration 6's pools and events are untouched
+- [ ] Migration 8: `menu_games` keeps a menu's typed game by the menu's message id; earlier pools and events are untouched
 - [ ] Button data and screens (pure): ✏️ Інша гра on the game step, the name step and its too-long warning, and the later steps showing a typed name (`e`, `c`), all under 64 bytes; `gameName` trims, collapses, refuses commands and over 32 characters
 - [ ] ✏️ Інша гра shows the name step and remembers the menu waits; a tap back to the game step, or ✖️, forgets it
 - [ ] The author's reply to that menu names the game and moves it to the seats step; a second reply renames; a too-long name shows the warning; another person's reply, a command, a late reply or a reply to any other message changes nothing
