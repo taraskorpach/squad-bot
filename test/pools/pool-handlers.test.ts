@@ -92,6 +92,35 @@ describe('/pool', () => {
 		]);
 	});
 
+	it('pins the card without a notification once everyone is tagged, and remembers the pin', async () => {
+		const stub = await roomKnowing(EVERYONE);
+
+		await stub.handleUpdate(poolCommand('/pool CS2'));
+
+		const [pool] = await rows(stub, 'SELECT message_id, pinned FROM pools');
+		expect(telegram.callsTo('pinChatMessage')).toEqual([
+			{ chat_id: CHAT_ID, message_id: pool?.message_id, disable_notification: true },
+		]);
+		const methods = telegram.calls().map(({ method }) => method);
+		expect(methods.indexOf('pinChatMessage')).toBeGreaterThan(methods.lastIndexOf('sendMessage'));
+		expect(pool?.pinned).toBe(1);
+	});
+
+	it('opens the pool as usual when Telegram refuses the pin, and remembers no pin', async () => {
+		const stub = await roomKnowing(EVERYONE);
+		telegram.fail('pinChatMessage', {
+			status: 400,
+			description: 'not enough rights to manage pinned messages in the chat',
+		});
+
+		await stub.handleUpdate(poolCommand('/pool CS2'));
+
+		expect(telegram.callsTo('sendMessage')).toHaveLength(3);
+		expect(await rows(stub, 'SELECT status, pinned FROM pools WHERE message_id > 0')).toEqual([
+			{ status: 'open', pinned: 0 },
+		]);
+	});
+
 	it('commits the pool, its author playing first and both events, all dated by the message', async () => {
 		const stub = await roomKnowing([users.taras]);
 

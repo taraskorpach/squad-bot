@@ -159,6 +159,22 @@ describe('a card that never got out', () => {
 		expect((await cardOf(stub)).cardId).toBeGreaterThan(0);
 	});
 
+	it('is pinned once the alarm posts it', async () => {
+		now = kyiv(16, 18);
+		const stub = await roomWith([pooling, poolTaps], { clock: () => now });
+		telegram.fail('sendMessage', { status: 400, description: 'chat not found' });
+		await stub.handleUpdate(command('/pool CS2', { from: taras, date: now / 1000 }));
+		expect(telegram.callsTo('pinChatMessage')).toEqual([]);
+
+		await runDurableObjectAlarm(stub);
+
+		const { cardId } = await cardOf(stub);
+		expect(telegram.callsTo('pinChatMessage')).toEqual([
+			{ chat_id: CHAT_ID, message_id: cardId, disable_notification: true },
+		]);
+		expect(await rows(stub, 'SELECT pinned FROM pools')).toEqual([{ pinned: 1 }]);
+	});
+
 	it('is tried again after 1, 2 and 4 minutes, then given up, and the alarm moves on', async () => {
 		now = kyiv(16, 18);
 		const stub = await roomWith([pooling, poolTaps], { clock: () => now });
