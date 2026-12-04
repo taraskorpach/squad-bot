@@ -45,7 +45,7 @@ Product decisions are Taras's, from this spec's create session on 2026-12-03, un
 | A day in the button data | The date itself | Days from today | A menu left open past midnight would move every offset by a day (*create*) |
 | A chosen moment already past | A toast, and the day step again with fresh dates | Opening it anyway; moving it a week on | As the time step does with a passed hour (`docs/specs/pool-menu/design.md`) (*create*) |
 | Labels for later days | `сб 05.12 о 21:00`, turning into `завтра` and `сьогодні` as the day comes | The date alone, `05.12 о 21:00` | The friends say "в суботу", not "п'ятого"; the date tells this Saturday from the next (*create*) |
-| `/join` without a reply | Still the newest open pool | The open pool that starts soonest | The mvp rule; a reply to a card picks any other pool (*create*) |
+| `/join` | Removed: the card's buttons are the way to answer | `/join` without a reply joining the newest open pool, or the one starting soonest | "можеш видалити /join, ми не користуємось цим взагалі" (Taras, 2026-12-04, asked where it should land once pools wait for later days) |
 
 ## The pin's life
 
@@ -185,8 +185,6 @@ The other commands keep their lines (`docs/specs/mvp/design.md` → *Command men
   unpinned.
 - **A pool for a later day** stays open, and pinned, until three hours after its start: up to
   eight days. Its opening tags everyone that day; the start ping comes on the day.
-- **`/join` without a reply** joins the newest open pool, which may be one for a later day. A
-  reply to the card joins that pool.
 - **Text after `/pool`** isn't read: `/pool cs2 5 21:00` gets the same menu as `/pool`.
 - **A menu left open past midnight.** The day buttons carry their dates, so `Завтра` tapped after
   midnight opens for that date, which is now today. A day and time already past gets the toast.
