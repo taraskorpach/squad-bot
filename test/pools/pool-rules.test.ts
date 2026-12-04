@@ -5,7 +5,6 @@ import {
 	closingTime,
 	draw,
 	drawRefusal,
-	joinTarget,
 	lineupOf,
 	startOfFullHour,
 	startOfTime,
@@ -59,27 +58,6 @@ describe('drawRefusal', () => {
 		['none, for a player while the bench waits', false, lineup, 3, undefined],
 	] as const)('is %s', (_case, drawn, shown, userId, refusal) => {
 		expect(drawRefusal(drawn, shown, userId)).toBe(refusal);
-	});
-});
-
-describe('joinTarget', () => {
-	it.each([
-		[
-			'the open pool a reply points at',
-			{ id: 3, status: 'open' },
-			{ id: 9 },
-			{ kind: 'pool', poolId: 3 },
-		],
-		[
-			'nothing, for a reply to a closed pool',
-			{ id: 3, status: 'closed' },
-			{ id: 9 },
-			{ kind: 'closed' },
-		],
-		['the newest open pool without a reply', undefined, { id: 9 }, { kind: 'pool', poolId: 9 }],
-		['no pool when none is open', undefined, undefined, { kind: 'none' }],
-	] as const)('is %s', (_case, replied, newestOpen, target) => {
-		expect(joinTarget(replied, newestOpen)).toEqual(target);
 	});
 });
 

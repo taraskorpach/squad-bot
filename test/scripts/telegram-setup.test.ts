@@ -29,7 +29,6 @@ describe('COMMAND_MENU', () => {
 			commands: [
 				{ command: 'all', description: 'Тегнути всіх' },
 				{ command: 'pool', description: 'Відкрити пул' },
-				{ command: 'join', description: 'Приєднатися до пулу' },
 				{ command: 'pools', description: 'Відкриті пули' },
 				{ command: 'stats', description: 'Статистика' },
 				{ command: 'artemisalwaysright', description: 'Нагадати, що Артем завжди правий' },

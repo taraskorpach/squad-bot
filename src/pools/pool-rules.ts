@@ -50,9 +50,6 @@ export interface DrawResult {
 /** Why 🎲 changes nothing: it was used, the one pressing isn't playing, or nobody sits out. */
 export type DrawRefusal = 'used' | 'not-playing' | 'bench-empty';
 
-/** What `/join` joins: the pool its reply points at, or else the newest open one. */
-export type JoinTarget = { kind: 'pool'; poolId: number } | { kind: 'closed' } | { kind: 'none' };
-
 export interface Seats {
 	/** None for a pool without a seat limit: everyone who says Граю plays. */
 	size?: number;
@@ -146,19 +143,6 @@ export function answer(
 		movedUp: after.players.filter((id) => id !== userId && !before.players.includes(id)),
 		squadCompleted: reachedSize && !seats.squadAnnounced,
 	};
-}
-
-/**
- * A reply names its pool through any message the bot posted for it: an open pool is joined, a
- * closed one gets the closed reply. No reply, or a reply to anything else, joins the newest.
- */
-export function joinTarget(
-	replied: { id: number; status: 'open' | 'closed' } | undefined,
-	newestOpen: { id: number } | undefined,
-): JoinTarget {
-	if (replied)
-		return replied.status === 'open' ? { kind: 'pool', poolId: replied.id } : { kind: 'closed' };
-	return newestOpen ? { kind: 'pool', poolId: newestOpen.id } : { kind: 'none' };
 }
 
 /**

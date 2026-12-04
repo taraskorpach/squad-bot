@@ -76,27 +76,6 @@ export function poolById(sql: SqlStorage, poolId: number): Pool | undefined {
 	return row && poolOf(row);
 }
 
-/** The pool a message of the bot's belongs to: its card, or anything posted for it. */
-export function poolOfMessage(sql: SqlStorage, messageId: number): Pool | undefined {
-	const [row] = sql
-		.exec<PoolRow>(
-			`SELECT pools.* FROM pool_messages JOIN pools ON pools.id = pool_messages.pool_id
-			 WHERE pool_messages.message_id = ?`,
-			messageId,
-		)
-		.toArray();
-	return row && poolOf(row);
-}
-
-export function newestOpenPool(sql: SqlStorage): Pool | undefined {
-	const [row] = sql
-		.exec<PoolRow>(
-			"SELECT * FROM pools WHERE status = 'open' ORDER BY opened_at DESC, id DESC LIMIT 1",
-		)
-		.toArray();
-	return row && poolOf(row);
-}
-
 export function openPools(sql: SqlStorage): Pool[] {
 	return sql
 		.exec<PoolRow>("SELECT * FROM pools WHERE status = 'open' ORDER BY opened_at, id")

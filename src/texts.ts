@@ -28,7 +28,6 @@ export const texts = {
 	commandMenu: {
 		all: 'Тегнути всіх',
 		pool: 'Відкрити пул',
-		join: 'Приєднатися до пулу',
 		pools: 'Відкриті пули',
 		stats: 'Статистика',
 		artemisalwaysright: 'Нагадати, що Артем завжди правий',
@@ -129,7 +128,6 @@ export const texts = {
 		},
 		replies: {
 			noOpenPool: 'Зараз немає відкритих пулів. Відкрий: /pool',
-			closedPool: 'Цей пул уже закрито.',
 			openPools: 'Відкриті пули:',
 			openPool: (game: string, when: string, fill: string): string =>
 				`• ${game} · ${when} · ${fill}`,
