@@ -7,7 +7,7 @@ same-files-as: [1]
 
 **Goal:** `/pool` always opens the menu: the typed `/pool гра розмір час` goes, with its parser, its error replies and its mentions in the copy.
 
-**Outcome:** `/pool`, with or without anything after it, opens the menu, and the command menu reads `Відкрити пул`. Free. Low risk: the menu already opens every pool the friends use; other games come back in phase 3, which ships in the same PR.
+**Outcome:** `/pool`, with or without anything after it, opens the menu, and the command menu reads `Відкрити пул`. Free. Low risk: the menu already opens every pool the friends use; CS2 and Мафія stay its only games, since phase 3 was dropped.
 
 **Files to touch:**
 - `test/helpers/pools.ts` (new); `test/pools/pool-handlers.test.ts`, `pool-callbacks.test.ts`, `pool-alarm.test.ts`, `pool-menu-taps.test.ts`, `pool-rules.test.ts`; `test/pools/pool-args.test.ts` (deleted); `test/scripts/telegram-setup.test.ts`
