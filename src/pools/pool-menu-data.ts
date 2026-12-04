@@ -1,22 +1,25 @@
 // The menu's state and the data its buttons carry, pure. Nothing is stored: every button carries
 // the choices made so far, and the step is read off them.
-import { twoDigits, type WallTime } from '../kyiv-time';
+import { type CalendarDay, calendarDay, twoDigits, type WallTime } from '../kyiv-time';
 import { texts } from '../texts';
 
 /** A size, or no seat limit. */
 export type MenuSeats = number | 'no-limit';
 
 /**
- * The time so far: nothing yet, the other time's hour step, its minutes step for an hour, or a
- * choice that opens the pool: now, a full hour from the time step, or another time.
+ * The time so far: nothing yet; the seven dates, or a chosen day's step; the other time's hour
+ * step, or its minutes step for an hour; or a choice that opens the pool: now, a full hour from
+ * the time step, or another time. The other time is today's, or a chosen day's.
  */
 export type MenuTime =
 	| { kind: 'unset' }
-	| { kind: 'other' }
-	| { kind: 'other-hour'; hour: number }
+	| { kind: 'days' }
+	| { kind: 'day'; day: CalendarDay }
+	| { kind: 'other'; day?: CalendarDay }
+	| { kind: 'other-hour'; hour: number; day?: CalendarDay }
 	| { kind: 'now' }
 	| { kind: 'hour'; hour: number }
-	| { kind: 'at'; time: WallTime };
+	| { kind: 'at'; time: WallTime; day?: CalendarDay };
 
 export interface MenuState {
 	/** Who sent /pool: the only one whose taps count. */
@@ -47,8 +50,11 @@ export const SEAT_ROWS = [
 const { games } = texts.pool.menu;
 const UNSET = '-';
 const NO_LIMIT = '0';
-// `m:{author}:x`, or `m:{author}:{game}:{seats}:{time}`: far under Telegram's 64 bytes.
-const MENU_DATA = /^m:(\d{1,16}):(?:x|(-|\d):(-|\d{1,2}):(-|n|o|o\d{2}|t\d{2}|\d{4}))$/;
+// `m:{author}:x`, or `m:{author}:{game}:{seats}:{time}`: far under Telegram's 64 bytes. A chosen
+// day's date leads its time, `d20301121`, and only the other time's steps follow it.
+const MENU_DATA =
+	/^m:(\d{1,16}):(?:x|(-|\d):(-|\d{1,2}):(-|n|d|t\d{2}|(?:d\d{8})?(?:o|o\d{2}|\d{4})|d\d{8}))$/;
+const DAY_CODE = /^d(\d{4})(\d{2})(\d{2})/;
 
 /** The menu /pool posts: the game step. */
 export function menuFor(author: number): MenuState {
@@ -112,35 +118,64 @@ function seatsOf(code: string): MenuSeats | undefined | null {
 	return SEAT_ROWS.flat().includes(size) ? size : null;
 }
 
+/** The time's day first, when it has one, then its step. */
 function timeCode(time: MenuTime): string {
+	const day = 'day' in time && time.day !== undefined ? dayCode(time.day) : '';
+	return day + stepCode(time);
+}
+
+function stepCode(time: MenuTime): string {
 	switch (time.kind) {
 		case 'unset':
 			return UNSET;
 		case 'now':
 			return 'n';
+		case 'days':
+			return 'd';
+		case 'day':
+			return '';
+		case 'hour':
+			return `t${twoDigits(time.hour)}`;
 		case 'other':
 			return 'o';
 		case 'other-hour':
 			return `o${twoDigits(time.hour)}`;
-		case 'hour':
-			return `t${twoDigits(time.hour)}`;
 		case 'at':
 			return `${twoDigits(time.time.hour)}${twoDigits(time.time.minute)}`;
 	}
 }
 
+function dayCode({ year, month, day }: CalendarDay): string {
+	return `d${year}${twoDigits(month)}${twoDigits(day)}`;
+}
+
+/** The time a code carries: its day's date, read once, then its step. No date, no time. */
 function timeOf(code: string): MenuTime | undefined {
+	const dated = DAY_CODE.exec(code);
+	if (!dated) return stepOf(code);
+	const [prefix = '', year, month, date] = dated;
+	const day = calendarDay(Number(year), Number(month), Number(date));
+	if (day === undefined) return undefined;
+	const step = code.slice(prefix.length);
+	return step === '' ? { kind: 'day', day } : stepOf(step, day);
+}
+
+/** A step, today's or a chosen day's: after a day, `MENU_DATA` lets only the other time's by. */
+function stepOf(code: string, day?: CalendarDay): MenuTime | undefined {
+	const on = day === undefined ? {} : { day };
 	if (code === UNSET) return UNSET_TIME;
 	if (code === 'n') return { kind: 'now' };
-	if (code === 'o') return { kind: 'other' };
+	if (code === 'd') return { kind: 'days' };
+	if (code === 'o') return { kind: 'other', ...on };
 	if (code.startsWith('o') || code.startsWith('t')) {
 		const hour = hourOf(code.slice(1));
 		if (hour === undefined) return undefined;
-		return code.startsWith('o') ? { kind: 'other-hour', hour } : { kind: 'hour', hour };
+		return code.startsWith('o') ? { kind: 'other-hour', hour, ...on } : { kind: 'hour', hour };
 	}
 	const hour = hourOf(code.slice(0, 2));
 	const minute = Number(code.slice(2));
-	return hour === undefined || minute > 59 ? undefined : { kind: 'at', time: { hour, minute } };
+	if (hour === undefined || minute > 59) return undefined;
+	return { kind: 'at', time: { hour, minute }, ...on };
 }
 
 function hourOf(text: string): number | undefined {

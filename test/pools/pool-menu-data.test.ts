@@ -13,6 +13,7 @@ const atSeats: MenuState = { ...atGame, game: 1 };
 const atTime: MenuState = { ...atSeats, seats: 8 };
 const atHour: MenuState = { ...atTime, time: { kind: 'other' } };
 const atMinute: MenuState = { ...atTime, time: { kind: 'other-hour', hour: 21 } };
+const THURSDAY = { year: 2030, month: 11, day: 21 };
 
 describe('the menu’s button data', () => {
 	it.each([
@@ -28,6 +29,27 @@ describe('the menu’s button data', () => {
 			'another time',
 			{ ...atTime, time: { kind: 'at', time: { hour: 21, minute: 5 } } },
 			`m:${AUTHOR}:1:8:2105`,
+		],
+		['the seven dates', { ...atTime, time: { kind: 'days' } }, `m:${AUTHOR}:1:8:d`],
+		[
+			'a chosen day',
+			{ ...atTime, time: { kind: 'day', day: THURSDAY } },
+			`m:${AUTHOR}:1:8:d20301121`,
+		],
+		[
+			'the day’s hour step',
+			{ ...atTime, time: { kind: 'other', day: THURSDAY } },
+			`m:${AUTHOR}:1:8:d20301121o`,
+		],
+		[
+			'the day’s minutes for 21',
+			{ ...atTime, time: { kind: 'other-hour', hour: 21, day: THURSDAY } },
+			`m:${AUTHOR}:1:8:d20301121o21`,
+		],
+		[
+			'a time on that day',
+			{ ...atTime, time: { kind: 'at', time: { hour: 21, minute: 5 }, day: THURSDAY } },
+			`m:${AUTHOR}:1:8:d203011212105`,
 		],
 	] as const)('carries %s', (_case, state, data) => {
 		expect(encodeMenu(state)).toBe(data);
@@ -50,18 +72,34 @@ describe('the menu’s button data', () => {
 		`m:${AUTHOR}:1:8:2160`,
 		`m:${AUTHOR}:-:8:-`,
 		`m:${AUTHOR}:1:-:n`,
+		`m:${AUTHOR}:1:-:d`,
+		`m:${AUTHOR}:1:8:d20300230`,
+		`m:${AUTHOR}:1:8:d20301301o`,
+		`m:${AUTHOR}:1:8:d20301100`,
+		`m:${AUTHOR}:1:8:d2030112`,
+		`m:${AUTHOR}:1:8:d20301121n`,
+		`m:${AUTHOR}:1:8:d20301121t21`,
+		`m:${AUTHOR}:1:8:d20301121o24`,
+		`m:${AUTHOR}:1:8:d203011212160`,
 	])('leaves %s alone', (data) => {
 		expect(decodeMenu(data)).toBeUndefined();
 	});
 
 	it('stays far under Telegram’s 64 bytes, whoever opens it', () => {
 		const longest: MenuState = {
-			author: Number.MAX_SAFE_INTEGER,
+			author: 9092183208,
 			game: 1,
 			seats: 10,
-			time: { kind: 'other-hour', hour: 23 },
+			time: { kind: 'at', time: { hour: 21, minute: 30 }, day: THURSDAY },
 		};
+		const bytes = (state: MenuState): number => new TextEncoder().encode(encodeMenu(state)).length;
 
-		expect(new TextEncoder().encode(encodeMenu(longest)).length).toBeLessThanOrEqual(64);
+		expect(encodeMenu(longest)).toBe('m:9092183208:1:10:d203011212130');
+		expect(decodeMenu('m:9092183208:1:10:d203011212130')).toEqual({
+			kind: 'state',
+			state: longest,
+		});
+		expect(bytes(longest)).toBe(31);
+		expect(bytes({ ...longest, author: Number.MAX_SAFE_INTEGER })).toBeLessThanOrEqual(64);
 	});
 });
