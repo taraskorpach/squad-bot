@@ -11,7 +11,7 @@ import { answersOf } from './answer-store';
 import { type Card, renderCard } from './pool-format';
 import { openingMessages, openingWhen } from './pool-messages';
 import { type Lineup, lineupOf } from './pool-rules';
-import { type Pool, poolById, saveCard, saveCardRender, savePoolMessage } from './pool-store';
+import { markPinned, type Pool, poolById, saveCard, saveCardRender } from './pool-store';
 
 /** What a card shows: the pool, its lineup, and everyone on it, leavers included. */
 export interface CardState {
@@ -49,9 +49,9 @@ export function mentionsIn(state: CardState, ids: readonly number[]): string[] {
 }
 
 /**
- * Posts the card, then the opening tag messages under it, and records them all as the pool's.
- * A card that doesn't go out leaves the pool without one: edits skip it, and the alarm posts it.
- * True once the card went out.
+ * Posts the card, then the opening tag messages under it, and records them all as the pool's;
+ * then pins the card. A card that doesn't go out leaves the pool without one: edits skip it, and
+ * the alarm posts it. True once the card went out.
  */
 export async function postCard(
 	room: RoomAccess,
@@ -76,8 +76,35 @@ export async function postCard(
 		mentionsIn(state, others),
 		room.mentionChunk,
 	);
-	for (const text of opening) await postUnderCard(room, poolId, sent.message_id, text);
+	for (const text of opening) await postUnderCard(room, sent.message_id, text);
+	await pinCard(room, poolId, sent.message_id);
 	return true;
+}
+
+/**
+ * Pins the card in silence, after the tags that notify everyone: they go out once, so a pin that
+ * hangs mustn't hold them back. Remembered only once Telegram accepts, so the alarm unpins it.
+ */
+async function pinCard(room: RoomAccess, poolId: number, messageId: number): Promise<void> {
+	const pinned = await attempt('pools: pinning the card', () =>
+		room.api.pinChatMessage(room.chatId, messageId, { disable_notification: true }),
+	);
+	if (pinned) room.write((sql) => markPinned(sql, poolId, true));
+}
+
+/**
+ * Takes a closed pool's card off the pinned bar, named by its id: without one, Telegram unpins
+ * the newest pin, whoever made it. True once Telegram accepts, and the pool forgets the pin.
+ */
+export async function unpinCard(room: RoomAccess, pool: Pool): Promise<boolean> {
+	const { messageId } = pool;
+	const unpinned =
+		messageId === undefined ||
+		(await attempt('pools: unpinning the card', () =>
+			room.api.unpinChatMessage(room.chatId, messageId),
+		)) !== undefined;
+	if (unpinned) room.write((sql) => markPinned(sql, pool.id, false));
+	return unpinned;
 }
 
 /**
@@ -95,10 +122,9 @@ export async function refreshCard(room: RoomAccess, poolId: number): Promise<voi
 	if (accepted) room.write((sql) => saveCardRender(sql, poolId, render));
 }
 
-/** A message under the card, replying to it once there is one, recorded as the pool's. */
+/** A message under the card, replying to it once there is one. True once it went out. */
 export async function postUnderCard(
 	room: RoomAccess,
-	poolId: number,
 	cardId: number | undefined,
 	text: string,
 ): Promise<boolean> {
@@ -106,7 +132,6 @@ export async function postUnderCard(
 	const sent = await attempt('pools: a message under the card', () =>
 		room.api.sendMessage(room.chatId, text, format),
 	);
-	if (sent) room.write((sql) => savePoolMessage(sql, poolId, sent.message_id));
 	return sent !== undefined;
 }
 

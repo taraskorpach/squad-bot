@@ -27,6 +27,8 @@ export interface Pool {
 	timerAttempts: number;
 	/** No timer action of this pool runs before this, after a failure. */
 	timerRetryAt?: number;
+	/** Telegram accepted the card's pin, and no unpin since. */
+	pinned: boolean;
 }
 
 export type NewPool = Pick<
@@ -51,6 +53,7 @@ type PoolRow = {
 	start_pinged: number;
 	timer_attempts: number;
 	timer_retry_at: number | null;
+	pinned: number;
 };
 
 export function insertPool(sql: SqlStorage, pool: NewPool): number {
@@ -73,27 +76,6 @@ export function poolById(sql: SqlStorage, poolId: number): Pool | undefined {
 	return row && poolOf(row);
 }
 
-/** The pool a message of the bot's belongs to: its card, or anything posted for it. */
-export function poolOfMessage(sql: SqlStorage, messageId: number): Pool | undefined {
-	const [row] = sql
-		.exec<PoolRow>(
-			`SELECT pools.* FROM pool_messages JOIN pools ON pools.id = pool_messages.pool_id
-			 WHERE pool_messages.message_id = ?`,
-			messageId,
-		)
-		.toArray();
-	return row && poolOf(row);
-}
-
-export function newestOpenPool(sql: SqlStorage): Pool | undefined {
-	const [row] = sql
-		.exec<PoolRow>(
-			"SELECT * FROM pools WHERE status = 'open' ORDER BY opened_at DESC, id DESC LIMIT 1",
-		)
-		.toArray();
-	return row && poolOf(row);
-}
-
 export function openPools(sql: SqlStorage): Pool[] {
 	return sql
 		.exec<PoolRow>("SELECT * FROM pools WHERE status = 'open' ORDER BY opened_at, id")
@@ -101,8 +83,20 @@ export function openPools(sql: SqlStorage): Pool[] {
 		.map(poolOf);
 }
 
+/** The alarm's schedule: every open pool, and every closed one whose card is still pinned. */
+export function poolsWithTimers(sql: SqlStorage): Pool[] {
+	return sql
+		.exec<PoolRow>("SELECT * FROM pools WHERE status = 'open' OR pinned = 1 ORDER BY opened_at, id")
+		.toArray()
+		.map(poolOf);
+}
+
 export function markSquadAnnounced(sql: SqlStorage, poolId: number): void {
 	sql.exec('UPDATE pools SET squad_announced = 1 WHERE id = ?', poolId);
+}
+
+export function markPinned(sql: SqlStorage, poolId: number, pinned: boolean): void {
+	sql.exec('UPDATE pools SET pinned = ? WHERE id = ?', pinned ? 1 : 0, poolId);
 }
 
 /** Closes a pool that is still open; false when it already was closed. */
@@ -115,7 +109,7 @@ export function closeOpenPool(sql: SqlStorage, poolId: number, by: 'auto' | 'aut
 	return closed > 0;
 }
 
-/** The card is posted: the pool knows its message, and the message knows its pool. */
+/** The card is posted: the pool knows its message and its render. */
 export function saveCard(sql: SqlStorage, poolId: number, messageId: number, render: string): void {
 	sql.exec(
 		'UPDATE pools SET message_id = ?, card_render = ? WHERE id = ?',
@@ -123,29 +117,19 @@ export function saveCard(sql: SqlStorage, poolId: number, messageId: number, ren
 		render,
 		poolId,
 	);
-	savePoolMessage(sql, poolId, messageId);
 }
 
 /** A tap on a card whose id was never stored: that message is the card. */
 export function adoptCard(sql: SqlStorage, poolId: number, messageId: number): void {
-	const adopted = sql.exec(
+	sql.exec(
 		'UPDATE pools SET message_id = ? WHERE id = ? AND message_id IS NULL',
 		messageId,
 		poolId,
-	).rowsWritten;
-	if (adopted > 0) savePoolMessage(sql, poolId, messageId);
+	);
 }
 
 export function saveCardRender(sql: SqlStorage, poolId: number, render: string): void {
 	sql.exec('UPDATE pools SET card_render = ? WHERE id = ?', render, poolId);
-}
-
-export function savePoolMessage(sql: SqlStorage, poolId: number, messageId: number): void {
-	sql.exec(
-		'INSERT OR IGNORE INTO pool_messages (message_id, pool_id) VALUES (?, ?)',
-		messageId,
-		poolId,
-	);
 }
 
 function poolOf(row: PoolRow): Pool {
@@ -166,5 +150,6 @@ function poolOf(row: PoolRow): Pool {
 		startPinged: row.start_pinged === 1,
 		timerAttempts: row.timer_attempts,
 		timerRetryAt: row.timer_retry_at ?? undefined,
+		pinned: row.pinned === 1,
 	};
 }

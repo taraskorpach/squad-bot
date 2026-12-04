@@ -2,9 +2,16 @@
 // retry and, after the last one, is given up, so a broken action can't loop the alarm.
 import type { RoomAccess } from '../chat/room';
 import { closePool } from './pool-actions';
-import { cardState, mentionsIn, postCard, postUnderCard, refreshCard } from './pool-card';
+import {
+	cardState,
+	mentionsIn,
+	postCard,
+	postUnderCard,
+	refreshCard,
+	unpinCard,
+} from './pool-card';
 import { startPingText } from './pool-messages';
-import { closeOpenPool, openPools, type Pool } from './pool-store';
+import { closeOpenPool, markPinned, openPools, type Pool, poolsWithTimers } from './pool-store';
 import { dueActions, type TimerAction } from './pool-timers';
 import { clearTimerRetry, markStartPinged, recordTimerFailure } from './timer-store';
 
@@ -22,11 +29,12 @@ const ACTIONS: Record<
 		await closePool(room, pool.id, 'auto');
 		return true;
 	},
+	unpin: unpinCard,
 };
 
 export async function runDueTimers(room: RoomAccess): Promise<void> {
 	const now = room.clock();
-	for (const pool of room.read((sql) => openPools(sql))) {
+	for (const pool of room.read((sql) => poolsWithTimers(sql))) {
 		for (const action of dueActions(pool, now)) {
 			// A failure holds the pool's other actions back until its retry.
 			if (!(await runAction(room, pool, action, now))) break;
@@ -57,13 +65,15 @@ async function runAction(
 
 /**
  * The last try failed. A card stays missing: its used-up tries keep it from coming due. A start
- * ping is marked done. A close goes through as a bare update, without the final card.
+ * ping is marked done. A close goes through as a bare update, without the final card, and its
+ * card's unpin follows. An unpin is forgotten: the card stays pinned until a person unpins it.
  */
 function giveUp(sql: SqlStorage, pool: Pool, action: TimerAction): void {
 	console.error(`pools: gave up the ${action} of pool ${pool.id}`);
 	if (action === 'post-card') return;
 	if (action === 'start-ping') markStartPinged(sql, pool.id, true);
 	if (action === 'close') closeOpenPool(sql, pool.id, 'auto');
+	if (action === 'unpin') markPinned(sql, pool.id, false);
 	clearTimerRetry(sql, pool.id);
 }
 
@@ -86,7 +96,7 @@ async function startPing(room: RoomAccess, pool: Pool, now: number): Promise<boo
 		pool.size,
 		maybes,
 	);
-	const sent = await postUnderCard(room, pool.id, pool.messageId, text);
+	const sent = await postUnderCard(room, pool.messageId, text);
 	// Not sent: the flag goes back, so the retry pings.
 	if (!sent) room.write((sql) => markStartPinged(sql, pool.id, false));
 	return sent;

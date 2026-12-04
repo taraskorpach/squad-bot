@@ -48,7 +48,8 @@ is missing on the Worker.
    - The GitHub Actions secrets `CLOUDFLARE_API_TOKEN` (a token from the "Edit Cloudflare
      Workers" template) and `CLOUDFLARE_ACCOUNT_ID`.
 2. **Add the bot to the chat** as an admin with only the right to pin messages. Admins receive
-   every message, so privacy mode can stay on.
+   every message, so privacy mode can stay on, and the bot pins each open pool's card with that
+   right.
 3. **Find the chat's id.** Put `BOT_TOKEN` in `.prod.vars`, post any message in the chat, then
    run:
 
@@ -99,7 +100,8 @@ is missing on the Worker.
 
 Every merge to `main` deploys once the checks pass (`.github/workflows/deploy.yml`). To deploy
 `main` again without a merge, run the `deploy` workflow from the Actions tab. The webhook and the
-menu stay set across deploys. Run `webhook` again only when the Worker's URL changes.
+menu stay set across deploys. Run `webhook` again only when the Worker's URL changes, or when a
+line of the command menu (`texts.commandMenu` in `src/texts.ts`) does.
 
 ## Local development
 

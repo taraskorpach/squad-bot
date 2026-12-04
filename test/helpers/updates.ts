@@ -33,6 +33,11 @@ let lastId = 0;
 const nextId = (): number => ++lastId;
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 
+/** An id no other message of the test file has, for a message a test names but never sends. */
+export function freshMessageId(): number {
+	return nextId();
+}
+
 export interface MessageOptions {
 	chatId?: number;
 	/** A whole chat, such as a basic group; it wins over `chatId`. */
@@ -45,7 +50,7 @@ export interface MessageOptions {
 	 * Telegram's non-bot account), so a test sees the `sender_chat` check, not the bot check.
 	 */
 	senderChat?: Chat;
-	/** A reply to this message of the bot's, as `/join` under a card is. */
+	/** A reply to this message of the bot's, as a reply to a menu or a card is. */
 	replyTo?: number;
 }
 

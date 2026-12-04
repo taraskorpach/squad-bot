@@ -18,8 +18,8 @@ the pool; everyone else sees the usual card once it opens.
 | Decision | What we chose | Rejected alternative | Why |
 |---|---|---|---|
 | `/pool` with nothing after it | Opens the menu | Keep the instant CS2-for-five pool; the menu as a new command | The command menu sends a bare `/pool`, and the menu is the easy way in (Taras) |
-| Games on buttons | CS2 and Мафія; any other game by command | A step that asks for a typed name | A typed name needs a remembered menu and parsed replies; the command still opens any game (Taras) |
-| Times | Зараз, the full hours still ahead today up to 23:00, and 🕓 Інший час: an hour, then minutes in fives | Half hours on the first screen; typing a time in reply | Two taps reach any time, with nothing to store or parse (Taras chose this) |
+| Games on buttons | CS2 and Мафія; any other game by command | A step that asks for a typed name | A typed name needs a remembered menu and parsed replies; the command still opens any game (Taras). Since 2026-12-03 the command is gone, so CS2 and Мафія are the only games (`docs/specs/pool-pin-and-date/`) |
+| Times | Зараз, the full hours still ahead today up to 23:00, and 🕓 Інший час: an hour, then minutes in fives | Half hours on the first screen; typing a time in reply | Two taps reach any time, with nothing to store or parse (Taras chose this). Since 2026-12-04 📅 Інший день opens a pool for tomorrow or any day of the coming week (`docs/specs/pool-pin-and-date/`) |
 | Seats | 2–10, or ∞ Без ліміту | Sizes only | Мафія and evenings like it have no squad size (Taras) |
 | No limit by command | Not offered: the menu only | `/pool мафія ∞` | The command's grammar stays as it is; easy to add later |
 | Menu state | Each button carries the choices so far in its data | A table of menus in progress | Nothing to store, migrate or expire, and `m:…` stays far under Telegram's 64 bytes |
@@ -41,17 +41,18 @@ game ──► seats ──► time ──────────────�
 ✖️ Скасувати on any step deletes the menu
 ```
 
-`/pool` with anything after it opens a pool at once, exactly as before (`docs/specs/mvp/design.md`).
+Since 2026-12-03, `/pool` with anything after it opens this menu too: the typed form is gone
+(`docs/specs/pool-pin-and-date/`).
 
 ## Screens and copy
 
 ### Game
 ```
 🎮 Новий пул — у що граємо?
-Іншу гру відкривай командою: /pool назва 5 21:00
 [ CS2 ] [ Мафія ]
 [ ✖️ Скасувати ]
 ```
+Its line pointing at the typed command went with the command (`docs/specs/pool-pin-and-date/`).
 
 ### Seats
 ```
@@ -75,6 +76,8 @@ Opened at 18:40 in Kyiv:
 - The seats read `{n} місце | місця | місць` or `без ліміту`: `🎮 Мафія · без ліміту — коли?`.
 - The hours are every full hour after now, today in Kyiv, up to 23:00, three to a row. After 23:00
   there are none, and the step shows `Зараз` and `🕓 Інший час` only.
+- Since 2026-12-04 the last row reads `[ 🕓 Інший час ] [ 📅 Інший день ]`; the day's steps are in
+  `docs/specs/pool-pin-and-date/design.md` → *Screens and copy*.
 
 ### Other time: the hour
 ```
@@ -99,7 +102,7 @@ Opened at 18:40 in Kyiv:
 | Tap | Toast |
 |---|---|
 | Any button of someone else's menu | `Це меню не твоє — відкрий своє: /pool` |
-| A first-screen hour that has passed | `Ця година вже минула — обери іншу` |
+| A first-screen hour that has passed | `Ця година вже минула — обери іншу`; since 2026-12-04 `Цей час уже минув — обери інший`, for a day's time too |
 | ✖️ Скасувати | `Скасовано` |
 | Anything else | no text |
 
@@ -125,7 +128,7 @@ The card, open, with the usual buttons minus 🎲, which never shows:
 - **The menu message is gone** (someone deleted it): its buttons are gone with it, nothing to do.
 - **Deleting the menu fails** (it is older than Telegram lets a bot delete): the menu is edited to
   `✅ Пул відкрито` with no buttons instead.
-- **A command typed while a menu is open** (`/pool cs2 5 21:00`) opens its own pool; the menu
-  stays until it is used or cancelled.
+- **A second `/pool` while a menu is open** posts a second menu; the first stays until it is used
+  or cancelled.
 - **Stats.** A pool opened from the menu counts like a typed one: one opened pool and the author's
   Граю (`docs/specs/mvp/design.md` → *Stats*).

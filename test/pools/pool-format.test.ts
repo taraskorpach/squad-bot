@@ -30,6 +30,7 @@ const pool: Pool = {
 	drawn: false,
 	startPinged: false,
 	timerAttempts: 0,
+	pinned: false,
 };
 
 const lineup = (fields: Partial<Lineup>): Lineup => ({
@@ -95,6 +96,18 @@ describe('renderCard', () => {
 		['now', { ...pool, startsAt: undefined }, kyiv(16, 19), 'зараз'],
 		['tomorrow', { ...pool, startsAt: kyiv(17, 1) }, kyiv(16, 23), 'завтра о 01:00'],
 		['after midnight, for a start yesterday', pool, kyiv(17, 0, 30), '16.11 о 21:00'],
+		[
+			'two or more days ahead, by its weekday',
+			{ ...pool, startsAt: kyiv(21, 21) },
+			kyiv(16, 19),
+			'сб 21.11 о 21:00',
+		],
+		[
+			'two Kyiv days ahead just after midnight, not tomorrow',
+			{ ...pool, startsAt: kyiv(22, 0, 30) },
+			kyiv(20, 23, 30),
+			'нд 22.11 о 00:30',
+		],
 	])('labels a start %s by the render time', (_case, labelled, now, label) => {
 		const [header] = renderCard(labelled, lineup({}), NAMES, now).text.split('\n');
 

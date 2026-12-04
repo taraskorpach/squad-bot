@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	argsErrorText,
 	closedByAuthorText,
 	drawRefusalToast,
 	drawText,
@@ -42,11 +41,20 @@ describe('drawText', () => {
 
 describe('closedByAuthorText', () => {
 	it('names the pool by its start time, when it had one', () => {
-		expect(closedByAuthorText('CS2', kyiv(16, 21), ['m1', 'm2'])).toBe(
+		expect(closedByAuthorText('CS2', kyiv(16, 21), ['m1', 'm2'], kyiv(16, 19))).toBe(
 			'✖️ Пул на CS2 (21:00) закрито автором. m1, m2',
 		);
-		expect(closedByAuthorText('R&D', undefined, ['m1'])).toBe(
+		expect(closedByAuthorText('R&D', undefined, ['m1'], kyiv(16, 19))).toBe(
 			'✖️ Пул на R&amp;D закрито автором. m1',
+		);
+	});
+
+	it('names the day of a start after today', () => {
+		expect(closedByAuthorText('CS2', kyiv(17, 21), ['m1'], kyiv(16, 19))).toBe(
+			'✖️ Пул на CS2 (завтра о 21:00) закрито автором. m1',
+		);
+		expect(closedByAuthorText('CS2', kyiv(21, 21), ['m1'], kyiv(16, 19))).toBe(
+			'✖️ Пул на CS2 (сб 21.11 о 21:00) закрито автором. m1',
 		);
 	});
 });
@@ -74,6 +82,7 @@ describe('openPoolsText', () => {
 		drawn: false,
 		startPinged: false,
 		timerAttempts: 0,
+		pinned: false,
 		...fields,
 	});
 
@@ -120,6 +129,15 @@ describe('squadCompleteText', () => {
 		);
 	});
 
+	it('names the day of a start after today', () => {
+		expect(squadCompleteText('CS2', ['m1'], kyiv(17, 21), kyiv(16, 19))).toBe(
+			'🎮 Склад на CS2 зібрано: m1. Старт завтра о 21:00.',
+		);
+		expect(squadCompleteText('CS2', ['m1'], kyiv(21, 21), kyiv(16, 19))).toBe(
+			'🎮 Склад на CS2 зібрано: m1. Старт сб 21.11 о 21:00.',
+		);
+	});
+
 	it('leaves the start out for a pool now or a start already past', () => {
 		expect(squadCompleteText('R&D', ['m1'], undefined, kyiv(16, 19))).toBe(
 			'🎮 Склад на R&amp;D зібрано: m1.',
@@ -139,27 +157,13 @@ describe('movedUpText', () => {
 // Kyiv is two hours ahead of UTC in winter.
 const kyiv = (day: number, hour: number, minute = 0) => Date.UTC(2026, 10, day, hour - 2, minute);
 
-describe('argsErrorText', () => {
-	it.each([
-		[{ kind: 'size' } as const, 'Розмір пулу — від 2 до 10. Час пиши як 21:00.'],
-		[
-			{ kind: 'time', token: '25:00' } as const,
-			'Не зрозумів «25:00». Час пиши як 21:00 або 21.00.',
-		],
-		[
-			{ kind: 'token', token: '<b>' } as const,
-			'Не зрозумів «&lt;b&gt;». Формат: /pool [гра] [розмір] [час], напр. /pool cs2 5 21:00.',
-		],
-	])('answers %o with its reply, the token escaped', (error, reply) => {
-		expect(argsErrorText(error)).toBe(reply);
-	});
-});
-
 describe('openingWhen', () => {
 	it.each([
 		['now', undefined, 'зараз'],
 		['later the same day', kyiv(16, 21), 'на 21:00'],
 		['tomorrow', kyiv(17, 1), 'на завтра, 01:00'],
+		['on a later day', kyiv(21, 21), 'на суботу, 21.11 о 21:00'],
+		['on a later Friday', kyiv(20, 19), "на п'ятницю, 20.11 о 19:00"],
 	])('says when a pool starts %s, against when it opened', (_case, startsAt, when) => {
 		expect(openingWhen(startsAt, kyiv(16, 18))).toBe(when);
 	});
@@ -209,6 +213,7 @@ describe('a pool without a seat limit', () => {
 			drawn: false,
 			startPinged: false,
 			timerAttempts: 0,
+			pinned: false,
 		};
 
 		expect(

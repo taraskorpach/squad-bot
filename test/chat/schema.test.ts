@@ -208,3 +208,23 @@ describe('migration 6', () => {
 		});
 	});
 });
+
+describe('migration 7', () => {
+	it('keeps every pool, and starts each one with its card not pinned', async () => {
+		await runInDurableObject(freshRoom(), (_room, state) => {
+			const { sql } = state.storage;
+			// The object as migration 6 left it: pools that say nothing about a pin.
+			sql.exec('DELETE FROM _sql_schema_migrations WHERE id = 7');
+			sql.exec('ALTER TABLE pools DROP COLUMN pinned');
+			sql.exec(
+				"INSERT INTO pools (game, size, author_id, opened_at, closes_at, message_id) VALUES ('CS2', 5, 1, 1000, 2000, 42)",
+			);
+
+			migrate(state.storage, MIGRATIONS, NOW);
+
+			expect(sql.exec('SELECT game, message_id, pinned FROM pools').toArray()).toEqual([
+				{ game: 'CS2', message_id: 42, pinned: 0 },
+			]);
+		});
+	});
+});

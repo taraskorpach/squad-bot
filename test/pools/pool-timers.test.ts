@@ -19,13 +19,23 @@ const pool = (fields: Partial<Pool>): Pool => ({
 	drawn: false,
 	startPinged: false,
 	timerAttempts: 0,
+	pinned: false,
 	...fields,
 });
 
 describe('nextDue', () => {
-	it('is nothing while no pool is open', () => {
+	it('is nothing while no pool is open and no closed card is pinned', () => {
 		expect(nextDue([], kyiv(16, 19))).toBeUndefined();
 		expect(nextDue([pool({ status: 'closed' })], kyiv(16, 19))).toBeUndefined();
+	});
+
+	it('is at once for a closed pool whose card is pinned, and never its midnight relabel', () => {
+		const closed = pool({ status: 'closed', pinned: true, startsAt: kyiv(17, 1) });
+
+		expect(nextDue([closed], kyiv(16, 23))).toBe(kyiv(16, 18));
+		expect(nextDue([{ ...closed, timerRetryAt: kyiv(17, 0, 30) }], kyiv(16, 23))).toBe(
+			kyiv(17, 0, 30),
+		);
 	});
 
 	it("is a pool's close, for a pool now whose label never changes", () => {
@@ -37,6 +47,14 @@ describe('nextDue', () => {
 
 		expect(nextDue([timed], kyiv(16, 19))).toBe(kyiv(16, 21));
 		expect(nextDue([{ ...timed, startPinged: true }], kyiv(16, 22))).toBe(MIDNIGHT);
+	});
+
+	it('is the first midnight that changes a card days ahead, not its start', () => {
+		const saturday = pool({ startsAt: kyiv(21, 21), closesAt: kyiv(22, 0) });
+
+		expect(nextDue([saturday], kyiv(16, 19))).toBe(kyiv(20, 0));
+		expect(nextDue([saturday], kyiv(20, 0, 1))).toBe(kyiv(21, 0));
+		expect(nextDue([{ ...saturday, startPinged: true }], kyiv(21, 0, 1))).toBe(kyiv(22, 0));
 	});
 
 	it('is the midnight that turns завтра into сьогодні, before a start after it', () => {
@@ -76,5 +94,12 @@ describe('dueActions', () => {
 		expect(dueActions(pool({ startsAt: kyiv(16, 20) }), kyiv(16, 19))).toEqual([]);
 		expect(dueActions(pool({ timerRetryAt: kyiv(16, 22) }), kyiv(16, 21))).toEqual([]);
 		expect(dueActions(pool({ status: 'closed' }), kyiv(16, 21))).toEqual([]);
+	});
+
+	it('lists the unpin alone for a closed pool whose card is pinned, and not during its retry', () => {
+		const closed = pool({ status: 'closed', pinned: true, startsAt: kyiv(16, 18) });
+
+		expect(dueActions(closed, kyiv(16, 21))).toEqual(['unpin']);
+		expect(dueActions({ ...closed, timerRetryAt: kyiv(16, 22) }, kyiv(16, 21))).toEqual([]);
 	});
 });

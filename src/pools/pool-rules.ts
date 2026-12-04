@@ -1,4 +1,13 @@
-// Who plays, who waits and who passed, decided without storage or Telegram: the actions apply it.
+// Who plays, who waits and who passed, and when a pool starts and ends, decided without storage or
+// Telegram: the actions apply it.
+import {
+	type CalendarDay,
+	daysBetween,
+	instantOn,
+	kyivDay,
+	occurrencesAround,
+	type WallTime,
+} from '../kyiv-time';
 
 /** Граю, Пас, or 🤷 ±: a maybe, which holds no seat. */
 export type Choice = 'play' | 'pass' | 'maybe';
@@ -48,9 +57,6 @@ export interface DrawResult {
 /** Why 🎲 changes nothing: it was used, the one pressing isn't playing, or nobody sits out. */
 export type DrawRefusal = 'used' | 'not-playing' | 'bench-empty';
 
-/** What `/join` joins: the pool its reply points at, or else the newest open one. */
-export type JoinTarget = { kind: 'pool'; poolId: number } | { kind: 'closed' } | { kind: 'none' };
-
 export interface Seats {
 	/** None for a pool without a seat limit: everyone who says Граю plays. */
 	size?: number;
@@ -59,9 +65,36 @@ export interface Seats {
 
 /** A pool closes by itself this long after its start, or after it opened for a pool now. */
 const LIFETIME_MS = 3 * 60 * 60 * 1000;
+/** A time picked this soon after it passed means now. */
+const NOW_WINDOW_MS = 60 * 60 * 1000;
+
+/** A pool opens at most this many days after today: tomorrow and the six days after it. */
+export const DAYS_AHEAD = 7;
 
 export function closingTime(openedAt: number, startsAt: number | undefined): number {
 	return (startsAt ?? openedAt) + LIFETIME_MS;
+}
+
+/**
+ * When a pool for `time` starts, picked at `now`: a time that passed under an hour ago means now
+ * (undefined), 23:45 picked at 00:10; otherwise its next occurrence, 21:00 picked at 22:30 being
+ * tomorrow's.
+ */
+export function startOfTime(time: WallTime, now: number): number | undefined {
+	const { yesterday, today, tomorrow } = occurrencesAround(time, now);
+	const latestPast = today <= now ? today : yesterday;
+	if (now - latestPast < NOW_WINDOW_MS) return undefined;
+	return today > now ? today : tomorrow;
+}
+
+/**
+ * The moment `time` names on that Kyiv day, or `passed` once the clock has reached it. A day more
+ * than `DAYS_AHEAD` after today has passed too: no menu offers it.
+ */
+export function startOn(day: CalendarDay, time: WallTime, now: number): number | 'passed' {
+	const start = instantOn(day, time);
+	if (start <= now || daysBetween(kyivDay(now), day) > DAYS_AHEAD) return 'passed';
+	return start;
 }
 
 /**
@@ -124,19 +157,6 @@ export function answer(
 		movedUp: after.players.filter((id) => id !== userId && !before.players.includes(id)),
 		squadCompleted: reachedSize && !seats.squadAnnounced,
 	};
-}
-
-/**
- * A reply names its pool through any message the bot posted for it: an open pool is joined, a
- * closed one gets the closed reply. No reply, or a reply to anything else, joins the newest.
- */
-export function joinTarget(
-	replied: { id: number; status: 'open' | 'closed' } | undefined,
-	newestOpen: { id: number } | undefined,
-): JoinTarget {
-	if (replied)
-		return replied.status === 'open' ? { kind: 'pool', poolId: replied.id } : { kind: 'closed' };
-	return newestOpen ? { kind: 'pool', poolId: newestOpen.id } : { kind: 'none' };
 }
 
 /**

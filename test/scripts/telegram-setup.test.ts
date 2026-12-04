@@ -28,8 +28,7 @@ describe('COMMAND_MENU', () => {
 		expect(COMMAND_MENU).toEqual({
 			commands: [
 				{ command: 'all', description: 'Тегнути всіх' },
-				{ command: 'pool', description: 'Відкрити пул: /pool [гра] [розмір] [час]' },
-				{ command: 'join', description: 'Приєднатися до пулу' },
+				{ command: 'pool', description: 'Відкрити пул' },
 				{ command: 'pools', description: 'Відкриті пули' },
 				{ command: 'stats', description: 'Статистика' },
 				{ command: 'artemisalwaysright', description: 'Нагадати, що Артем завжди правий' },

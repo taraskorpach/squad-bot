@@ -1,12 +1,13 @@
-import { runInDurableObject } from 'cloudflare:test';
+import { runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import type { User } from 'grammy/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { poolTaps } from '../../src/pools/pool-callbacks';
-import { pooling } from '../../src/pools/pool-handlers';
 import type { PoolAction } from '../../src/pools/pool-keyboards';
+import { poolMenu } from '../../src/pools/pool-menu-taps';
+import { completingTap, openFromMenu } from '../helpers/pools';
 import { type RoomSeams, type RoomStub, roomWith, rows } from '../helpers/rooms';
 import { telegram } from '../helpers/telegram';
-import { CHAT_ID, command, tap, textMessage, users } from '../helpers/updates';
+import { CHAT_ID, tap, textMessage, users } from '../helpers/updates';
 
 // 16.11 at 18:00 in Kyiv, two hours ahead of UTC in winter. In the future: workerd runs an alarm
 // set in the past at once, which would fire pools' timers in the middle of these tests.
@@ -14,21 +15,28 @@ const OPENED_AT = Date.UTC(2030, 10, 16, 16);
 const TAPPED_AT = OPENED_AT + 60 * 1000;
 const { taras, oleg, andriy, ihor } = users;
 
+let now: number;
+
 beforeEach(() => {
 	const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
 	return () => quiet.mockRestore();
 });
 
-/** A room that knows these people, where Тарас has just opened `/pool cs2 {size}`. */
+/**
+ * A room that knows these people, where Тарас opened CS2 for `size` from the menu at
+ * `OPENED_AT`; the clock has moved on to `TAPPED_AT`.
+ */
 async function poolOf(
 	size: number,
 	people: User[] = [taras, oleg, andriy, ihor],
-	seams: RoomSeams = {},
+	seams: Pick<RoomSeams, 'random'> = {},
 ) {
-	const stub = await roomWith([pooling, poolTaps], { clock: () => TAPPED_AT, ...seams });
+	now = OPENED_AT;
+	const stub = await roomWith([poolMenu, poolTaps], { clock: () => now, ...seams });
 	for (const person of people) await stub.handleUpdate(textMessage('привіт', { from: person }));
-	await stub.handleUpdate(command(`/pool cs2 ${size}`, { from: taras, date: OPENED_AT / 1000 }));
+	await openFromMenu(stub, { seats: size });
 	const [pool] = await rows(stub, 'SELECT id, message_id FROM pools');
+	now = TAPPED_AT;
 	telegram.reset();
 	return { stub, poolId: Number(pool?.id), cardId: Number(pool?.message_id) };
 }
@@ -124,7 +132,7 @@ describe('✅ and ❌', () => {
 		expect(telegram.callsTo('sendMessage')).toEqual([
 			{
 				chat_id: CHAT_ID,
-				text: `🎮 Склад на cs2 зібрано: ${link(oleg)}, ${link(taras)}.`,
+				text: `🎮 Склад на CS2 зібрано: ${link(oleg)}, ${link(taras)}.`,
 				parse_mode: 'HTML',
 				link_preview_options: { is_disabled: true },
 				reply_parameters: { message_id: card.cardId, allow_sending_without_reply: true },
@@ -143,20 +151,20 @@ describe('✅ and ❌', () => {
 		await card.stub.handleUpdate(tapOn(card, 'out', ihor));
 
 		expect(telegram.callsTo('sendMessage').map((payload) => payload.text)).toEqual([
-			`${link(andriy)}, звільнилось місце — ти граєш у cs2.`,
+			`${link(andriy)}, звільнилось місце — ти граєш у CS2.`,
 		]);
 	});
 
 	it('adopts the tapped message as the card when the card was posted but its id never stored', async () => {
-		const stub = await roomWith([pooling, poolTaps], { clock: () => TAPPED_AT });
+		now = TAPPED_AT;
+		const stub = await roomWith([poolMenu, poolTaps], { clock: () => now });
 		await stub.handleUpdate(textMessage('привіт', { from: taras }));
 		telegram.fail('sendMessage', { status: 400, description: 'chat not found' });
-		await stub.handleUpdate(command('/pool CS2', { from: taras, date: OPENED_AT / 1000 }));
+		await stub.handleUpdate(completingTap().update);
 
 		await stub.handleUpdate(tap('p:1:in', { from: oleg, messageId: 555 }));
 
 		expect(await rows(stub, 'SELECT message_id FROM pools')).toEqual([{ message_id: 555 }]);
-		expect(await rows(stub, 'SELECT message_id FROM pool_messages')).toEqual([{ message_id: 555 }]);
 		expect(telegram.callsTo('editMessageText')).toMatchObject([{ message_id: 555 }]);
 	});
 
@@ -202,8 +210,7 @@ describe('🔔', () => {
 	});
 
 	it('tags at most once per 30 s per pool, and says so to a repeat', async () => {
-		let now = TAPPED_AT;
-		const card = await poolOf(5, undefined, { clock: () => now });
+		const card = await poolOf(5);
 
 		await card.stub.handleUpdate(tapOn(card, 'ping', oleg));
 		now += 29 * 1000;
@@ -306,13 +313,25 @@ describe('✖️', () => {
 		expect(telegram.callsTo('sendMessage')).toEqual([
 			{
 				chat_id: CHAT_ID,
-				text: `✖️ Пул на cs2 закрито автором. ${link(andriy)}, ${link(oleg)}`,
+				text: `✖️ Пул на CS2 закрито автором. ${link(andriy)}, ${link(oleg)}`,
 				...replyToCard(card),
 			},
 		]);
 		expect(await rows(card.stub, 'SELECT status, closed_by FROM pools')).toEqual([
 			{ status: 'closed', closed_by: 'author' },
 		]);
+	});
+
+	it("is followed by the alarm unpinning the author's card by its id", async () => {
+		const card = await poolOf(5);
+		await card.stub.handleUpdate(tapOn(card, 'close', taras));
+
+		await runDurableObjectAlarm(card.stub);
+
+		expect(telegram.callsTo('unpinChatMessage')).toEqual([
+			{ chat_id: CHAT_ID, message_id: card.cardId },
+		]);
+		expect(await rows(card.stub, 'SELECT pinned FROM pools')).toEqual([{ pinned: 0 }]);
 	});
 
 	it('stays open when anyone but the author presses it', async () => {

@@ -1,9 +1,8 @@
 // What the bot writes about a pool besides its card: replies, the messages under the card, toasts.
-import { clockTime, dayAndMonth, daysFrom } from '../kyiv-time';
+import { clockTime, dayAndMonthOf, daysFrom, kyivDay, weekdayOf } from '../kyiv-time';
 import { chunk, escapeHtml } from '../members/mentions';
 import { messageLink } from '../telegram';
 import { texts } from '../texts';
-import type { PoolArgsError } from './pool-args';
 import { startLabel } from './pool-format';
 import type { DrawRefusal, Placement } from './pool-rules';
 import type { Pool } from './pool-store';
@@ -44,25 +43,19 @@ export function squadCompleteText(
 	now: number,
 ): string {
 	const { messages } = texts.pool;
-	const start =
-		startsAt !== undefined && startsAt > now ? messages.startsAt(clockTime(startsAt)) : '';
+	const start = startsAt !== undefined && startsAt > now ? startText(startsAt, now) : '';
 	return messages.squadComplete(escapeHtml(game), mentions.join(', ')) + start;
+}
+
+/** A start still ahead: by its time today, by its day after. */
+function startText(startsAt: number, now: number): string {
+	const { messages } = texts.pool;
+	if (daysFrom(now, startsAt) === 0) return messages.startsAt(clockTime(startsAt));
+	return messages.startsOn(startLabel(startsAt, now));
 }
 
 export function movedUpText(mention: string, game: string): string {
 	return texts.pool.messages.movedUp(mention, escapeHtml(game));
-}
-
-export function argsErrorText(error: PoolArgsError): string {
-	const { replies } = texts.pool;
-	switch (error.kind) {
-		case 'size':
-			return replies.badSize;
-		case 'time':
-			return replies.badTime(escapeHtml(error.token));
-		case 'token':
-			return replies.badToken(escapeHtml(error.token));
-	}
 }
 
 /** When a new pool starts, as its opening message says it: against when it opened. */
@@ -73,7 +66,9 @@ export function openingWhen(startsAt: number | undefined, openedAt: number): str
 	const days = daysFrom(openedAt, startsAt);
 	if (days === 0) return messages.openingToday(time);
 	if (days === 1) return messages.openingTomorrow(time);
-	return messages.openingOnDate(dayAndMonth(startsAt), time);
+	const day = kyivDay(startsAt);
+	const weekday = texts.weekdays.on[weekdayOf(day) - 1] ?? '';
+	return messages.openingOnDay(weekday, dayAndMonthOf(day), time);
 }
 
 /**
@@ -134,11 +129,13 @@ export function closedByAuthorText(
 	game: string,
 	startsAt: number | undefined,
 	mentions: readonly string[],
+	now: number,
 ): string {
 	const { messages } = texts.pool;
 	const joined = mentions.join(', ');
 	if (startsAt === undefined) return messages.closedByAuthor(escapeHtml(game), joined);
-	return messages.closedByAuthorAt(escapeHtml(game), clockTime(startsAt), joined);
+	const when = daysFrom(now, startsAt) > 0 ? startLabel(startsAt, now) : clockTime(startsAt);
+	return messages.closedByAuthorAt(escapeHtml(game), when, joined);
 }
 
 export function drawRefusalToast(refusal: DrawRefusal): string {

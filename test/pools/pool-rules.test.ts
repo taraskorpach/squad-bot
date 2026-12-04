@@ -5,8 +5,9 @@ import {
 	closingTime,
 	draw,
 	drawRefusal,
-	joinTarget,
 	lineupOf,
+	startOfTime,
+	startOn,
 } from '../../src/pools/pool-rules';
 
 describe('draw', () => {
@@ -60,33 +61,78 @@ describe('drawRefusal', () => {
 	});
 });
 
-describe('joinTarget', () => {
-	it.each([
-		[
-			'the open pool a reply points at',
-			{ id: 3, status: 'open' },
-			{ id: 9 },
-			{ kind: 'pool', poolId: 3 },
-		],
-		[
-			'nothing, for a reply to a closed pool',
-			{ id: 3, status: 'closed' },
-			{ id: 9 },
-			{ kind: 'closed' },
-		],
-		['the newest open pool without a reply', undefined, { id: 9 }, { kind: 'pool', poolId: 9 }],
-		['no pool when none is open', undefined, undefined, { kind: 'none' }],
-	] as const)('is %s', (_case, replied, newestOpen, target) => {
-		expect(joinTarget(replied, newestOpen)).toEqual(target);
-	});
-});
-
 describe('closingTime', () => {
 	const HOUR = 60 * 60 * 1000;
 
 	it('is three hours after the start, or after the opening for a pool now', () => {
 		expect(closingTime(1_000, 5 * HOUR)).toBe(8 * HOUR);
 		expect(closingTime(1_000, undefined)).toBe(1_000 + 3 * HOUR);
+	});
+});
+
+describe('startOfTime', () => {
+	// Kyiv is two hours ahead of UTC in winter.
+	const kyiv = (day: number, hour: number, minute = 0) => Date.UTC(2026, 10, day, hour - 2, minute);
+
+	it.each([
+		['later today', { hour: 21, minute: 0 }, kyiv(16, 20), kyiv(16, 21)],
+		[
+			'tomorrow once today’s has passed by an hour or more',
+			{ hour: 21, minute: 0 },
+			kyiv(16, 22, 30),
+			kyiv(17, 21),
+		],
+		['tomorrow, for an early time picked late', { hour: 1, minute: 0 }, kyiv(16, 23), kyiv(17, 1)],
+		['tomorrow, exactly an hour after', { hour: 20, minute: 0 }, kyiv(16, 21), kyiv(17, 20)],
+	])('starts %s', (_case, time, now, start) => {
+		expect(startOfTime(time, now)).toBe(start);
+	});
+
+	it.each([
+		['minutes after the time', { hour: 21, minute: 0 }, kyiv(16, 21, 5)],
+		['at the time itself', { hour: 21, minute: 0 }, kyiv(16, 21)],
+		['just after midnight, for a time late yesterday', { hour: 23, minute: 45 }, kyiv(17, 0, 10)],
+	])('is now %s: under an hour past means now', (_case, time, now) => {
+		expect(startOfTime(time, now)).toBeUndefined();
+	});
+
+	it('starts 03:30 at 04:30 on the spring-forward night', () => {
+		const now = Date.UTC(2026, 2, 29, 0); // 02:00 in Kyiv
+		expect(startOfTime({ hour: 3, minute: 30 }, now)).toBe(Date.UTC(2026, 2, 29, 1, 30));
+	});
+
+	it('starts 03:30 at the first of the two on the autumn night', () => {
+		const now = Date.UTC(2026, 9, 24, 23); // 02:00 in Kyiv, summer time
+		expect(startOfTime({ hour: 3, minute: 30 }, now)).toBe(Date.UTC(2026, 9, 25, 0, 30));
+	});
+});
+
+describe('startOn', () => {
+	// 16.11.2026 in Kyiv, two hours ahead of UTC in winter.
+	const kyiv = (day: number, hour: number, minute = 0) => Date.UTC(2026, 10, day, hour - 2, minute);
+	const on = (day: number) => ({ year: 2026, month: 11, day });
+	const at = (hour: number, minute = 0) => ({ hour, minute });
+
+	it('is the moment the time names on that day, today or up to a week ahead', () => {
+		expect(startOn(on(16), at(21), kyiv(16, 18, 40))).toBe(kyiv(16, 21));
+		expect(startOn(on(17), at(0, 30), kyiv(16, 23, 50))).toBe(kyiv(17, 0, 30));
+		expect(startOn(on(23), at(21), kyiv(16, 18, 40))).toBe(kyiv(23, 21));
+	});
+
+	it('has passed once the clock reaches it', () => {
+		expect(startOn(on(16), at(19), kyiv(16, 20, 10))).toBe('passed');
+		expect(startOn(on(16), at(21), kyiv(16, 21))).toBe('passed');
+		expect(startOn(on(16), at(23, 45), kyiv(17, 0, 10))).toBe('passed');
+	});
+
+	it('takes no day further than a week ahead', () => {
+		expect(startOn(on(24), at(0), kyiv(16, 23, 59))).toBe('passed');
+	});
+
+	it('counts the days by the calendar across the spring clock change', () => {
+		const now = Date.UTC(2026, 2, 27, 10); // 12:00 in Kyiv on 27.03, still winter time
+
+		expect(startOn({ year: 2026, month: 3, day: 30 }, at(21), now)).toBe(Date.UTC(2026, 2, 30, 18));
 	});
 });
 

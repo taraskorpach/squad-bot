@@ -74,7 +74,7 @@ async function pingTap(ctx: TapContext, poolId: number): Promise<void> {
 	await toast(ctx, toasts.pinged(lineup.unanswered.length));
 	const mentions = mentionsIn(state, lineup.unanswered);
 	for (const text of pingMessages(mentions, ctx.room.mentionChunk)) {
-		await postUnderCard(ctx.room, poolId, pool.messageId, text);
+		await postUnderCard(ctx.room, pool.messageId, text);
 	}
 }
 

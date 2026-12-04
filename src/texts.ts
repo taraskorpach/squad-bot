@@ -27,8 +27,7 @@ export const texts = {
 	 */
 	commandMenu: {
 		all: 'Тегнути всіх',
-		pool: 'Відкрити пул: /pool [гра] [розмір] [час]',
-		join: 'Приєднатися до пулу',
+		pool: 'Відкрити пул',
 		pools: 'Відкриті пули',
 		stats: 'Статистика',
 		artemisalwaysright: 'Нагадати, що Артем завжди правий',
@@ -43,6 +42,10 @@ export const texts = {
 			today: (time: string): string => `сьогодні о ${time}`,
 			tomorrow: (time: string): string => `завтра о ${time}`,
 			onDate: (date: string, time: string): string => `${date} о ${time}`,
+			/** A date by its weekday: `сб 05.12`, on the card and on the menu's buttons. */
+			day: (weekday: string, date: string): string => `${weekday} ${date}`,
+			/** Two or more days ahead, the day being `day`'s: `сб 05.12 о 21:00`. */
+			onDay: (day: string, time: string): string => `${day} о ${time}`,
 			author: (name: string): string => `Автор: ${name}`,
 			closed: '🔒 закрито',
 			closedByAuthor: '🔒 закрито автором',
@@ -69,10 +72,12 @@ export const texts = {
 			openingNow: 'зараз',
 			openingToday: (time: string): string => `на ${time}`,
 			openingTomorrow: (time: string): string => `на завтра, ${time}`,
-			openingOnDate: (date: string, time: string): string => `на ${date}, ${time}`,
+			openingOnDay: (weekday: string, date: string, time: string): string =>
+				`на ${weekday}, ${date} о ${time}`,
 			squadComplete: (game: string, mentions: string): string =>
 				`🎮 Склад на ${game} зібрано: ${mentions}.`,
 			startsAt: (time: string): string => ` Старт о ${time}.`,
+			startsOn: (label: string): string => ` Старт ${label}.`,
 			movedUp: (mention: string, game: string): string =>
 				`${mention}, звільнилось місце — ти граєш у ${game}.`,
 			drawn: (squad: string, bench: string): string =>
@@ -106,34 +111,38 @@ export const texts = {
 			closedByYou: 'Пул закрито',
 			closeNotAuthor: 'Закрити може лише автор',
 		},
-		/** The menu a bare /pool opens: the game, the seats, then the time, all with buttons. */
+		/** The menu /pool opens: the game, the seats, then the time, all with buttons. */
 		menu: {
-			/** The games on buttons, in order; any other opens by command. */
+			/** The games on buttons, in order. */
 			games: ['CS2', 'Мафія'],
-			pickGame: '🎮 Новий пул — у що граємо?\nІншу гру відкривай командою: /pool назва 5 21:00',
+			pickGame: '🎮 Новий пул — у що граємо?',
 			pickSeats: (game: string): string => `🎮 ${game} — скільки місць?`,
-			pickTime: (game: string, seats: string): string => `🎮 ${game} · ${seats} — коли?`,
-			pickHour: (game: string, seats: string): string => `🎮 ${game} · ${seats} — о котрій?`,
-			pickMinute: (game: string, seats: string, hour: string): string =>
-				`🎮 ${game} · ${seats} — о ${hour}:__?`,
+			pickTime: (game: string, chosen: string): string => `🎮 ${game} · ${chosen} — коли?`,
+			pickDay: (game: string, chosen: string): string => `🎮 ${game} · ${chosen} — який день?`,
+			pickHour: (game: string, chosen: string): string => `🎮 ${game} · ${chosen} — о котрій?`,
+			pickMinute: (game: string, chosen: string, hour: string): string =>
+				`🎮 ${game} · ${chosen} — о ${hour}:__?`,
+			/** What a header says is chosen: the seats, then the day once there is one. */
+			chosen: (seats: string, day?: string): string =>
+				day === undefined ? seats : `${seats} · ${day}`,
+			/** A chosen day in a header, when it is today or tomorrow. */
+			today: 'сьогодні',
+			tomorrow: 'завтра',
 			noLimitButton: '∞ Без ліміту',
 			nowButton: 'Зараз',
 			otherTimeButton: '🕓 Інший час',
+			otherDayButton: '📅 Інший день',
+			tomorrowButton: 'Завтра',
 			backButton: '← Назад',
 			cancelButton: '✖️ Скасувати',
 			notYours: 'Це меню не твоє — відкрий своє: /pool',
-			hourPassed: 'Ця година вже минула — обери іншу',
+			timePassed: 'Цей час уже минув — обери інший',
 			cancelled: 'Скасовано',
 			/** The menu in place of itself, when Telegram won't delete it after the pool opened. */
 			opened: '✅ Пул відкрито',
 		},
 		replies: {
 			noOpenPool: 'Зараз немає відкритих пулів. Відкрий: /pool',
-			closedPool: 'Цей пул уже закрито.',
-			badSize: 'Розмір пулу — від 2 до 10. Час пиши як 21:00.',
-			badTime: (token: string): string => `Не зрозумів «${token}». Час пиши як 21:00 або 21.00.`,
-			badToken: (token: string): string =>
-				`Не зрозумів «${token}». Формат: /pool [гра] [розмір] [час], напр. /pool cs2 5 21:00.`,
 			openPools: 'Відкриті пули:',
 			openPool: (game: string, when: string, fill: string): string =>
 				`• ${game} · ${when} · ${fill}`,
@@ -142,6 +151,11 @@ export const texts = {
 			onBench: (count: number): string => `, +${count} на лаві`,
 			cardLink: (url: string): string => ` → <a href="${url}">картка</a>`,
 		},
+	},
+	/** The days of the week, Monday first: short on the card and the buttons, and after «на». */
+	weekdays: {
+		short: ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'],
+		on: ['понеділок', 'вівторок', 'середу', 'четвер', "п'ятницю", 'суботу', 'неділю'],
 	},
 	/** A post sent to the chat that the chat has already seen. */
 	shares: {
