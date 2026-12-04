@@ -13,8 +13,8 @@ https://squad-bot.taraskorpach03.workers.dev` after the deploy.
 
 Scoped to the one Worker. Tick each before opening the PR, never straight to `main`.
 
-- [ ] `npm run check` passes: Biome, `tsc --noEmit` for `src`, `test` and `scripts`, `wrangler types --check`
-- [ ] `npm test` passes inside workerd, migration 7 on old pools included
-- [ ] `npx wrangler deploy --dry-run` bundles without errors
-- [ ] Bot texts match `design.md` → *Screens and copy*, word for word
+- [x] `npm run check` passes: Biome, `tsc --noEmit` for `src`, `test` and `scripts`, `wrangler types --check` — 2026-12-04, 108 files, types up to date
+- [x] `npm test` passes inside workerd, migration 7 on old pools included — 2026-12-04, 42 files, 608 tests
+- [x] `npx wrangler deploy --dry-run` bundles without errors — 2026-12-04, 339.72 KiB (gzip 71.38 KiB)
+- [x] Bot texts match `design.md` → *Screens and copy*, word for word — 2026-12-04, every screen, label, message and toast checked against `src/texts.ts` and the tests
 - [ ] Tried in the test group with `wrangler dev --tunnel` on a fresh start: a pool from the menu is pinned with no notification and unpinned by ✖️; `/pool cs2 5 21:00` opens the menu; a pool through 📅 Інший день for the day after tomorrow, its card and `/pools`. One bot: point the webhook back at the Worker right after (README → *Local development*, step 5)

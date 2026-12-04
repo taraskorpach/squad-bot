@@ -1,7 +1,7 @@
 ---
 created: 2026-12-03T18:49:00+02:00
-updated: 2026-12-03T18:49:00+02:00
-status: draft
+updated: 2026-12-04T12:17:01+02:00
+status: active
 area: [bot]
 domain: [pools]
 scope: [feature]
