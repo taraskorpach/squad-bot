@@ -32,8 +32,8 @@ Product decisions come from Taras (in `seed.md`, or in this spec's create sessio
 | Answer kinds | Граю, Пас, and "hasn't answered" | Adding "Пізніше"; join-only | Пізніше takes no slot and blurs the list; join-only can't tell a no from silence (seed) |
 | Overflow | A bench in join order; when a player drops out, the first on the bench moves up and is pinged; a one-time 🎲 draw instead | Queue only; an automatic draw at the start time; rotation by who sat out last | Taras asked for both "by time" and "random"; a one-time draw can't be re-rolled until someone gets in (seed) |
 | Several pools | Each pool its own card; `/pools` lists them; `/join` without a reply goes to the newest | One pool per chat | Two games can be gathered on one evening (seed) |
-| `/pool` grammar | The game is one word and comes first; then, in any order, a size 2–10 and a time `21:00` or `21.00` | Game names with spaces; a strict order | In "dota 2" the 2 would read as a two-seat pool; any order is nothing to remember |
-| A start time already past | Under an hour past means now; older means tomorrow; the card says which | Always tomorrow; an error | `/pool cs2 21:00` typed at 21:05 means now; `01:00` typed at 23:00 means tonight |
+| `/pool` grammar | None since 2026-12-03: `/pool` opens the menu and reads nothing after it (`docs/specs/pool-pin-and-date/`) | The typed form the mvp shipped: a one-word game first, then a size 2–10 and a time in any order | Nobody typed it; the menu builds every pool (Taras: "ніхто не пише /pool cs2 5 21:00") |
+| A start time already past | Under an hour past means now; older means tomorrow; the card says which | Always tomorrow; an error | 21:00 picked in 🕓 Інший час at 21:05 means now; 01:00 picked at 23:00 means tonight |
 | Closing early | An ✖️ Закрити button that works for the author only | A `/close` command; no early close | A mistaken pool would otherwise linger up to a day and still ping its players |
 | The author's answer | The author is "Граю" automatically, first in line (*create*) | The author answers like everyone else | "людина хоче грати і пише /pool": opening a pool means wanting to play (seed quote) |
 | "Squad complete" | A new message tagging the players, posted once per pool | Editing the card only; re-announcing on every refill | Edits don't notify anyone; re-announcing spams (seed recommended it; "once" is *create*) |
@@ -90,7 +90,7 @@ isn't counted, judged by when each was sent (Taras, 2026-11-17).
 
 ### A pool's life
 ```
-            /pool [гра] [розмір] [час]
+             /pool → the menu: game, seats, time
                        │  card posted (author already "Граю"), then everyone else tagged,
                        │  then the card is pinned in silence
                        ▼
@@ -109,8 +109,8 @@ isn't counted, judged by when each was sent (Taras, 2026-11-17).
                        closed: the card turns final and loses its buttons; the alarm
                                unpins it
 ```
-`/pool` with nothing after it opens a menu that builds the same pool with buttons, and a pool
-can have no seat limit (`docs/specs/pool-menu/design.md`). An open pool's card is pinned, and unpinned once
+`/pool` opens a menu that builds the pool with buttons, and a pool can have no seat limit
+(`docs/specs/pool-menu/design.md`); it reads nothing after it (`docs/specs/pool-pin-and-date/`). An open pool's card is pinned, and unpinned once
 the pool closes (`docs/specs/pool-pin-and-date/design.md` → *The pin's life*).
 
 ### `/join`
@@ -264,9 +264,6 @@ A repeat within 30 s of the last tagging gets a 👌 reaction instead.
 ### Errors and empty states
 | Case | Reply |
 |---|---|
-| Size outside 2–10 (including `/pool cs2 21`) | `Розмір пулу — від 2 до 10. Час пиши як 21:00.` |
-| A time-like token that isn't a time (`25:00`) | `Не зрозумів «{token}». Час пиши як 21:00 або 21.00.` |
-| Any other unexpected token | `Не зрозумів «{token}». Формат: /pool [гра] [розмір] [час], напр. /pool cs2 5 21:00.` |
 | `/join` with no open pool | `Зараз немає відкритих пулів. Відкрий: /pool` |
 | `/join` replying to a closed card | `Цей пул уже закрито.` |
 
@@ -274,7 +271,7 @@ A repeat within 30 s of the last tagging gets a 👌 reaction instead.
 | Command | Description |
 |---|---|
 | `all` | Тегнути всіх |
-| `pool` | Відкрити пул: /pool [гра] [розмір] [час] |
+| `pool` | Відкрити пул |
 | `join` | Приєднатися до пулу |
 | `pools` | Відкриті пули |
 | `stats` | Статистика |
@@ -329,8 +326,8 @@ A repeat within 30 s of the last tagging gets a 👌 reaction instead.
 - **Daylight saving.** A start time that falls in the spring-forward gap moves later by the
   length of the gap, an hour (03:30 becomes 04:30); in the repeated autumn hour the earlier one
   is used (Temporal's "compatible" rule).
-- **Just after midnight.** A time that was less than an hour ago yesterday means now:
-  `/pool cs2 23:45` sent at 00:10 opens a pool for now.
+- **Just after midnight.** A time that was less than an hour ago yesterday means now: 23:45 picked
+  in 🕓 Інший час at 00:10 opens a pool for now.
 
 ## Out of scope
 - Everything the brief lists: a ready check, named tag groups, votes on game or time, counting

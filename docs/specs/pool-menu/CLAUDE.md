@@ -13,7 +13,8 @@ related:
 
 `/pool` with nothing after it opens a menu of buttons: the game (CS2 or Мафія), the seats (2–10 or
 no limit) and the time (now, the next full hours, or any hour and minute). A pool can also have no
-seat limit: whoever says Граю plays. Typed `/pool cs2 5 21:00` works as before.
+seat limit: whoever says Граю plays. Typed `/pool cs2 5 21:00` worked as before until
+`docs/specs/pool-pin-and-date/` made the menu the only way in.
 
 ## Files
 

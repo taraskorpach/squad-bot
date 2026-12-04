@@ -100,7 +100,8 @@ is missing on the Worker.
 
 Every merge to `main` deploys once the checks pass (`.github/workflows/deploy.yml`). To deploy
 `main` again without a merge, run the `deploy` workflow from the Actions tab. The webhook and the
-menu stay set across deploys. Run `webhook` again only when the Worker's URL changes.
+menu stay set across deploys. Run `webhook` again only when the Worker's URL changes, or when a
+line of the command menu (`texts.commandMenu` in `src/texts.ts`) does.
 
 ## Local development
 
