@@ -131,6 +131,7 @@ function startOfDay(date: Temporal.PlainDate): number {
 	return date.toZonedDateTime(KYIV).epochMilliseconds;
 }
 
-function twoDigits(value: number): string {
+/** `05`: an hour, a minute, a day or a month as the clock and the calendar write it. */
+export function twoDigits(value: number): string {
 	return String(value).padStart(2, '0');
 }

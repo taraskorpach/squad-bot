@@ -3,14 +3,8 @@ import { attempt } from '../chat/attempt';
 import type { BotContext } from '../context';
 import { texts } from '../texts';
 import { openPool } from './pool-actions';
-import {
-	type CompleteMenu,
-	decodeMenu,
-	gameOf,
-	isComplete,
-	type MenuState,
-	menuScreen,
-} from './pool-menu';
+import { gameOf, menuScreen } from './pool-menu';
+import { type CompleteMenu, decodeMenu, isComplete, type MenuState } from './pool-menu-data';
 import { startOfFullHour, startOfTime } from './pool-rules';
 
 type TapContext = Filter<BotContext, 'callback_query:data'>;

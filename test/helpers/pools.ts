@@ -1,5 +1,5 @@
 import type { Update, User } from 'grammy/types';
-import { type CompleteMenu, encodeMenu, type MenuSeats } from '../../src/pools/pool-menu';
+import { type CompleteMenu, encodeMenu, type MenuSeats } from '../../src/pools/pool-menu-data';
 import { texts } from '../../src/texts';
 import type { RoomStub } from './rooms';
 import { freshMessageId, tap, users } from './updates';
