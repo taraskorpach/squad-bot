@@ -35,7 +35,7 @@ needs: [2]
 - [x] Labels: two or more days ahead reads `сб 05.12 о 21:00` on the card and in `/pools`, `на суботу, 05.12 о 21:00` in the opening message; the squad-complete and author-close messages name a later day; today's read as before; `nextRelabel` relabels a card days ahead at the right midnights — c2df3f6
 - [x] Split `pool-menu.ts`: the menu's state and button data move to `pool-menu-data.ts`, the screens stay; tests move with them and nothing changes — 656d9d8
 - [x] Button data (pure): one time axis with an optional day (`d`, `dYYYYMMDD`, a date before `o`, `oHH`, `HHMM`), one literal pinning 64 bytes, every state round-tripping, an unreal date decoding to nothing — a44983d
-- [ ] Screens (pure) and taps: 📅 Інший день beside 🕓 Інший час, the seven dates, a chosen day's 18:00–23:00 and its hour and minutes; `startOn` opens the pool at that Kyiv moment; a gone moment or one over seven days ahead toasts `Цей час уже минув — обери інший` and shows fresh dates; `PoolChoice.on` and the drift test through 📅
+- [x] Screens (pure) and taps: 📅 Інший день beside 🕓 Інший час, the seven dates, a chosen day's 18:00–23:00 and its hour and minutes; `startOn` opens the pool at that Kyiv moment; a gone moment or one over seven days ahead toasts `Цей час уже минув — обери інший` and shows fresh dates; `PoolChoice.on` and the drift test through 📅 — 33119f5
 
 ## Phase-local notes
 

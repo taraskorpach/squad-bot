@@ -197,7 +197,7 @@ walks 📅 Інший день → a date → 21:00 too.
 
 ```
 src/
-  kyiv-time.ts            + CalendarDay, daysAfter, weekdays, instantOn                phase 4
+  kyiv-time.ts            + CalendarDay, daysAfter, weekdayOf, instantOn; twoDigits     phase 4
   texts.ts                the typed form's copy goes; the day steps; weekdays;
                           later-day labels; commandMenu.pool                            phases 2, 4
   bot.ts                  the alarm's schedule reads poolsWithTimers                    phase 1
@@ -205,12 +205,12 @@ src/
   pools/
     pool-store.ts         Pool.pinned, markPinned, poolsWithTimers                      phase 1
     pool-card.ts          postCard pins; unpinCard                                      phase 1
-    pool-timers.ts        the unpin action of a closed, pinned pool                     phase 1
+    pool-timers.ts        the unpin of a closed, pinned pool; nextRelabel               phases 1, 4
     pool-alarm.ts         runs and gives up the unpin                                   phase 1
     pool-actions.ts       the close message names a later day                           phase 4
     pool-handlers.ts      /pool always replies with the menu                            phase 2
     pool-args.ts          deleted; POOL_SIZES goes                                      phase 2
-    pool-rules.ts         + startOfTime, startOfFullHour                                phase 2
+    pool-rules.ts         + startOfTime; startOn replaces startOfFullHour               phases 2, 4
     pool-messages.ts      argsErrorText goes; later-day labels                          phases 2, 4
     pool-format.ts        startLabel for later days                                     phase 4
     pool-menu-data.ts     the menu's state and button data, split out; the d… codes     phase 4
@@ -219,7 +219,7 @@ src/
 test/
   helpers/pools.ts        open a pool through the menu (new)                            phase 2
   pools/*.test.ts, kyiv-time.test.ts, chat/schema.test.ts, scripts/telegram-setup.test.ts
-docs/specs/mvp/design.md, docs/specs/pool-menu/design.md, README.md                     phases 1, 2
+docs/specs/mvp/design.md, docs/specs/pool-menu/design.md, README.md                     phases 1, 2, 4
 ```
 
 ## Testing
