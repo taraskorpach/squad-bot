@@ -7,7 +7,8 @@ needs to know exist to navigate the code — not every file that's touched.
 
 | File | Role | Phase |
 |------|------|-------|
-| `test/helpers/pools.ts` | `openFromMenu` and `completingTap`: tests open a pool with the menu's completing tap | 2 |
+| `test/helpers/pools.ts` | `openFromMenu` and `completingTap`: tests open a pool with the menu's completing tap; `on` names a day | 2, 4 |
+| `src/pools/pool-menu-data.ts` | The menu's state and button data, split out of `pool-menu.ts`; the time axis's optional day (`d…` codes); `seatsOf` takes only the sizes in `SEAT_ROWS` | 2, 4 |
 
 ## Existing files touched
 
@@ -20,8 +21,10 @@ needs to know exist to navigate the code — not every file that's touched.
 | `src/chat/schema.ts` | Migration 7: `pools.pinned` | |
 | `src/pools/pool-handlers.ts` | `/pool` posts the menu and reads nothing after it; `/join` is gone; `/pools` stays | |
 | `src/pools/pool-card.ts` (2a) | `postUnderCard(room, cardId, text)`: nothing writes `pool_messages` any more; the table stays, unread | |
-| `src/pools/pool-rules.ts` | `startOfTime` (🕓 Інший час) and `startOfFullHour` (the time step's hours) beside `closingTime` | |
-| `src/pools/pool-menu.ts` | `seatsOf` takes only sizes a seat button offers (`SEAT_ROWS`) | |
+| `src/pools/pool-rules.ts` | `startOfTime` (🕓 Інший час today) and `startOn` (a full hour, or a chosen day's time; `passed` past the clock or `DAYS_AHEAD`) beside `closingTime` | |
+| `src/pools/pool-menu.ts` | The screens, one function per step: the dates, a chosen day, and the day's hour and minutes | |
+| `src/kyiv-time.ts` | The Kyiv calendar: `CalendarDay`, `kyivDay`, `daysAfter`, `instantOn`, `daysBetween`; Temporal stays here | |
+| `src/pools/pool-timers.ts` (4) | `nextRelabel`: the first midnight before the close that changes an open card's day label | |
 
 ## External references
 
