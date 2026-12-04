@@ -27,11 +27,11 @@ Product decisions come from Taras (in `seed.md`, or in this spec's create sessio
 
 | Decision | What we chose | Rejected alternative | Why |
 |---|---|---|---|
-| Answering a pool | One live card with ✅ Граю / ❌ Пас, edited in place; `/join` as a typed fallback | Commands only | Every answer would be a new message, and the list would show only on request (seed) |
+| Answering a pool | One live card with ✅ Граю / ❌ Пас, edited in place; `/join` as a typed fallback until 2026-12-04, when it was removed as unused (`docs/specs/pool-pin-and-date/`) | Commands only | Every answer would be a new message, and the list would show only on request (seed) |
 | Who hasn't answered | The card lists them; 🔔 pings only them | Pinging everyone again | Pinging people who already answered is noise (seed) |
 | Answer kinds | Граю, Пас, and "hasn't answered" | Adding "Пізніше"; join-only | Пізніше takes no slot and blurs the list; join-only can't tell a no from silence (seed) |
 | Overflow | A bench in join order; when a player drops out, the first on the bench moves up and is pinged; a one-time 🎲 draw instead | Queue only; an automatic draw at the start time; rotation by who sat out last | Taras asked for both "by time" and "random"; a one-time draw can't be re-rolled until someone gets in (seed) |
-| Several pools | Each pool its own card; `/pools` lists them; `/join` without a reply goes to the newest | One pool per chat | Two games can be gathered on one evening (seed) |
+| Several pools | Each pool its own card; `/pools` lists them | One pool per chat | Two games can be gathered on one evening (seed) |
 | `/pool` grammar | None since 2026-12-03: `/pool` opens the menu and reads nothing after it (`docs/specs/pool-pin-and-date/`) | The typed form the mvp shipped: a one-word game first, then a size 2–10 and a time in any order | Nobody typed it; the menu builds every pool (Taras: "ніхто не пише /pool cs2 5 21:00") |
 | A start time already past | Under an hour past means now; older means tomorrow; the card says which | Always tomorrow; an error | 21:00 picked in 🕓 Інший час at 21:05 means now; 01:00 picked at 23:00 means tonight |
 | Closing early | An ✖️ Закрити button that works for the author only | A `/close` command; no early close | A mistaken pool would otherwise linger up to a day and still ping its players |
@@ -95,7 +95,7 @@ isn't counted, judged by when each was sent (Taras, 2026-11-17).
                        │  then the card is pinned in silence
                        ▼
    ┌─────────────────── open ───────────────────┐
-   │ ✅ / ❌ taps and /join update the card       │
+   │ ✅ / ❌ taps update the card                 │
    │ a player passes → first on the bench moves  │
    │   up and is pinged                           │
    │ 🔔 pings only those who haven't answered    │
@@ -114,10 +114,8 @@ isn't counted, judged by when each was sent (Taras, 2026-11-17).
 the pool closes (`docs/specs/pool-pin-and-date/design.md` → *The pin's life*).
 
 ### `/join`
-- As a reply to a card, or to any message the bot posted for a pool (a ping, an announcement):
-  joins that pool, or answers that it's closed.
-- Otherwise: joins the newest open pool.
-- The bot reacts 👌 to the `/join` message instead of replying; the card shows the result.
+Removed on 2026-12-04: nobody used it, and the card's buttons answer a pool
+(`docs/specs/pool-pin-and-date/`).
 
 ### `/pools`
 Lists open pools with their time, fill and a link to each card.
@@ -264,15 +262,13 @@ A repeat within 30 s of the last tagging gets a 👌 reaction instead.
 ### Errors and empty states
 | Case | Reply |
 |---|---|
-| `/join` with no open pool | `Зараз немає відкритих пулів. Відкрий: /pool` |
-| `/join` replying to a closed card | `Цей пул уже закрито.` |
+| `/pools` with no open pool | `Зараз немає відкритих пулів. Відкрий: /pool` |
 
 ### Command menu (group chats)
 | Command | Description |
 |---|---|
 | `all` | Тегнути всіх |
 | `pool` | Відкрити пул |
-| `join` | Приєднатися до пулу |
 | `pools` | Відкриті пули |
 | `stats` | Статистика |
 | `artemisalwaysright` | Нагадати, що Артем завжди правий |
@@ -311,8 +307,8 @@ A repeat within 30 s of the last tagging gets a 👌 reaction instead.
   `/all` gets both bots' answers. Commands and taps from bots, anonymous admins and channel
   identities are ignored.
 - **Other chats.** Private messages get no reply; the bot leaves any other group it is added to.
-- **A deleted card** (an admin removed it): the pool keeps working through `/join` and `/pools`,
-  without buttons. Reposting is out of the MVP.
+- **A deleted card** (an admin removed it): the pool stays in `/pools` and its timers run, without
+  buttons. Reposting is out of the MVP.
 - **A card that never got out.** If Telegram refuses to post a card, the bot posts it within
   minutes (three tries) together with its tag message. If the bot posted it but lost its id,
   the first tap on it restores the link.
@@ -339,7 +335,7 @@ A repeat within 30 s of the last tagging gets a 👌 reaction instead.
 - **One card, separate pings.** Edits never notify, so every moment that needs attention
   (opening, a complete squad, a move-up, the start) is its own short message replying to the
   card, while the card stays the single source of truth.
-- **Few messages.** Taps answer with toasts, `/join` with a reaction; only things that need
+- **Few messages.** Taps answer with toasts; only things that need
   someone's attention post to the chat.
 - **Mentions in chunks of five** until a live test shows whether a sixth mention in one message
   notifies (phase 5); the chunk size is a setting, not code.
