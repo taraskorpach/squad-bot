@@ -18,7 +18,7 @@ the pool; everyone else sees the usual card once it opens.
 | Decision | What we chose | Rejected alternative | Why |
 |---|---|---|---|
 | `/pool` with nothing after it | Opens the menu | Keep the instant CS2-for-five pool; the menu as a new command | The command menu sends a bare `/pool`, and the menu is the easy way in (Taras) |
-| Games on buttons | CS2 and Мафія; any other game by command | A step that asks for a typed name | A typed name needs a remembered menu and parsed replies; the command still opens any game (Taras). Since 2026-12-03 the command is gone and ✏️ Інша гра takes a typed name (`docs/specs/pool-pin-and-date/`) |
+| Games on buttons | CS2 and Мафія; any other game by command | A step that asks for a typed name | A typed name needs a remembered menu and parsed replies; the command still opens any game (Taras). Since 2026-12-03 the command is gone, so CS2 and Мафія are the only games (`docs/specs/pool-pin-and-date/`) |
 | Times | Зараз, the full hours still ahead today up to 23:00, and 🕓 Інший час: an hour, then minutes in fives | Half hours on the first screen; typing a time in reply | Two taps reach any time, with nothing to store or parse (Taras chose this) |
 | Seats | 2–10, or ∞ Без ліміту | Sizes only | Мафія and evenings like it have no squad size (Taras) |
 | No limit by command | Not offered: the menu only | `/pool мафія ∞` | The command's grammar stays as it is; easy to add later |
@@ -52,8 +52,7 @@ Since 2026-12-03, `/pool` with anything after it opens this menu too: the typed 
 [ CS2 ] [ Мафія ]
 [ ✖️ Скасувати ]
 ```
-Its line pointing at the typed command went with the command; `docs/specs/pool-pin-and-date/`
-adds ✏️ Інша гра here.
+Its line pointing at the typed command went with the command (`docs/specs/pool-pin-and-date/`).
 
 ### Seats
 ```

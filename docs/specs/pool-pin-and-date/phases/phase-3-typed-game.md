@@ -2,11 +2,13 @@
 needs: [2]
 ---
 
-# Phase 3 — A typed game
+# Phase 3 — A typed game (dropped)
+
+> **Dropped on 2026-12-04, before any code.** Taras: «приберем цей пункт з кастом варіантом, хай буде просто cs2 та мафія». The plan below, and the research in `research/phase-3/`, stay as the record of what was weighed.
 
 **Goal:** The menu's game step gets ✏️ Інша гра: the author writes the game's name in reply to the menu, and the menu goes on to the seats with it.
 
-**Outcome:** Any game can be gathered again from the menu, Dota 2 or Valorant, spaces and all: tap ✏️ Інша гра and reply with its name. Free. Low risk: one new table that holds a name only while its menu is open.
+**Outcome:** Dropped: the menu keeps CS2 and Мафія only, and no other game can be opened (Taras, 2026-12-04).
 
 **Files to touch:**
 - `src/chat/schema.ts` (migration 8), `src/pools/menu-store.ts` (new)
@@ -27,12 +29,8 @@ needs: [2]
   reaches it (`docs/specs/_ledger/gotcha-commands-end-the-feature-chain.md`).
 
 ## Deliverables
+- [x] Dropped before any code (Taras, 2026-12-04): the menu keeps CS2 and Мафія only
 
-- [ ] Migration 8: `menu_games` keeps a menu's typed game by the menu's message id; earlier pools and events are untouched
-- [ ] Button data and screens (pure): ✏️ Інша гра on the game step, the name step and its too-long warning, and the later steps showing a typed name (`e`, `c`), all under 64 bytes; `gameName` trims, collapses, refuses commands and over 32 characters
-- [ ] ✏️ Інша гра shows the name step and remembers the menu waits; a tap back to the game step, or ✖️, forgets it
-- [ ] The author's reply to that menu names the game and moves it to the seats step; a second reply renames; a too-long name shows the warning; another person's reply, a command, a late reply or a reply to any other message changes nothing
-- [ ] A complete menu with a typed game opens its pool with that name, and the name is forgotten
 
 ## Phase-local notes
 

@@ -7,14 +7,13 @@ domain: [pools]
 scope: [feature]
 related:
   - mvp: /pool, the card, its timers and its copy come from its phases 6–8; this spec pins the card and retires the typed /pool
-  - pool-menu: the menu this spec makes the only way in, and extends with a typed game and later days
+  - pool-menu: the menu this spec makes the only way in, and extends with later days
 ---
 
 # Pool Pin and Date Spec
 
 A pool's card is pinned, silently, as soon as it posts, and unpinned when the pool closes. `/pool`
-opens only the menu now: the typed `/pool гра розмір час` goes. Two buttons take over what the
-typed form could do and more: ✏️ Інша гра takes any game's name in reply to the menu, and
+opens only the menu now: the typed `/pool гра розмір час` goes, and the games are CS2 and Мафія.
 📅 Інший день opens a pool for tomorrow or any day of the coming week.
 
 ## Files

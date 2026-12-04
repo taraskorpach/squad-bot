@@ -41,5 +41,5 @@ The council reshaped this phase (`research/phase-2/2026-12-03-menu-only-council-
 
 ## Phase-local notes
 
-- Between this phase and phase 3, only CS2 and Мафія open. Both ship in one PR, so the chat never
-  sees that gap.
+- From here on only CS2 and Мафія open: phase 3, which would have added other games, was dropped
+  (Taras, 2026-12-04).

@@ -12,5 +12,6 @@ Warm cache for forward-propagating learnings. One row per ledger entry with its
 
 ## Decisions
 - `decision-alarm-owns-the-unpin.md` — [general] — a closed, pinned pool owes the alarm one unpin, retried
+- `decision-cs2-and-mafia-only.md` — [general] — the menu's games are the only games; ✏️ Інша гра was dropped
 
 ## Workarounds

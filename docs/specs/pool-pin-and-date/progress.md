@@ -9,11 +9,11 @@
 ## Success metrics
 
 - Every open pool sits in the pinned bar and leaves it when it closes; nobody unpins a card by hand.
-- Pools get opened for later days and for games beyond CS2 and Мафія, all from the menu.
+- Pools get opened for later days from the menu.
 
 ## Phases
 
 - [x] Phase 1 — Pinned cards → `phases/phase-1-pinned-cards.md`
 - [x] Phase 2 — The menu only → `phases/phase-2-menu-only.md`
-- [ ] Phase 3 — A typed game → `phases/phase-3-typed-game.md`
+- [x] Phase 3 — A typed game (dropped) → `phases/phase-3-typed-game.md`
 - [ ] Phase 4 — Another day → `phases/phase-4-another-day.md`

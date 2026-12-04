@@ -1,8 +1,7 @@
 # Pool Pin and Date — Technical
 
 Builds on the pools feature (`docs/specs/mvp/technical.md` → *Pools*, *Timers*) and the menu
-(`docs/specs/pool-menu/technical.md`). Two migrations: a pool remembers its card is pinned, and a
-menu keeps a typed game while it waits for it.
+(`docs/specs/pool-menu/technical.md`). One migration: a pool remembers its card is pinned.
 
 ## Pinned cards (phase 1)
 
@@ -101,104 +100,20 @@ await openFromMenu(stub, { by: users.taras, game: 'CS2', seats: 5, at: '21:00' }
   moves itself, as `pool-alarm.test.ts` does: open at the opening time, then move on.
 - Rooms that open pools add `poolMenu` to their features. Until phase 3 the game is CS2 or Мафія.
 
-## A typed game (phase 3)
+## A typed game (phase 3): dropped
 
-Shaped by the phase's council (`research/phase-3/2026-12-04-typed-game-council-plan.md`).
+Dropped on 2026-12-04, before any code: the menu keeps CS2 and Мафія only (Taras). What was
+weighed is in `research/phase-3/`; nothing of it was built.
+
+## Another day (phase 4)
 
 ### The menu's module splits first
 
-`src/pools/pool-menu.ts` would cross 250 lines with this phase and the next. Before anything new,
+`src/pools/pool-menu.ts` (235 lines) would cross 250 with this phase. Before anything new,
 `src/pools/pool-menu-data.ts` takes the menu's state (`MenuState`, `MenuTime`, `MenuSeats`,
 `CompleteMenu`, `MenuTap`, `menuFor`, `isComplete`), its button data (`encodeMenu`,
 `encodeCancel`, `decodeMenu` and their codes) and `SEAT_ROWS`, the sizes the menu offers;
 `pool-menu.ts` keeps the screens (`menuScreen`, `gameOf`). One green commit, tests moved with it.
-
-### Storage: migration 8
-
-```sql
-CREATE TABLE menu_games (
-  message_id INTEGER PRIMARY KEY,           -- the menu's message
-  author_id  INTEGER NOT NULL,
-  game       TEXT,                          -- NULL until a message names the game
-  asked_at   INTEGER NOT NULL,              -- when ✏️ was tapped, on the room's clock
-  naming     INTEGER NOT NULL DEFAULT 1     -- 1 while plain messages may (re)name it
-);
-```
-
-`src/pools/menu-store.ts` (new) is the only code that touches it:
-
-| Function | Does | Through |
-|---|---|---|
-| `askGame(sql, menuId, authorId, at)` | `INSERT OR REPLACE` a row with no game, naming | `commit` |
-| `forgetOldGames(sql, before)` | deletes rows asked before `before` (a day ago), called beside `askGame` | `write` |
-| `menuGame(sql, menuId)` | `{ authorId, game?, naming, askedAt }`, or nothing | read |
-| `namingMenuOf(sql, authorId, since)` | the author's newest naming row asked at or after `since` | read |
-| `nameGame(sql, menuId, name)` | sets the game, and naming again | `commit` |
-| `stopNaming(sql, menuId)` | a seat was tapped: plain messages no longer rename | `write` |
-| `forgetGame(sql, menuId)` | deletes the row | `write` |
-
-### Button data
-
-The game field gains two codes; everything else in `m:{author}:{game}:{seats}:{time}` is as before:
-
-| Code | Meaning |
-|---|---|
-| `-` | not chosen yet |
-| `0`–`9` | an index into `texts.pool.menu.games` |
-| `e` | ✏️ Інша гра: the name step |
-| `c` | the typed name stored for this menu |
-
-In the state, `game?: number | 'asking' | 'typed'`. The seats step is reachable from a listed game
-or `c`, never from `e`. `menuScreen(state, now, typedName?)` stays pure. The taps resolve a typed
-name before any screen and show the game step when none is stored, so no screen sees `typed`
-without its name. The name step has a variant with the warning line.
-
-### What counts as a name
-
-`gameName(message)` (pure, in `pool-menu.ts`) reads a text message:
-
-- no name when it carries a `url`, `text_link` or `mention` entity, or starts with `/`;
-- the text with its whitespace collapsed to single spaces and trimmed;
-- `too-long` over 32 characters, counted as code points.
-
-The menu's edits are plain text, so a name goes into them as typed. The card and the messages
-escape it, as they already escape the game.
-
-### Which message names which menu
-
-`namingGames` (`src/pools/pool-menu-names.ts`, new), registered in `FEATURES` right after
-`poolMenu`, so a command ends at its own handler first and a link is counted by `trackShares`,
-which runs first and passes it on:
-
-1. A late message (`ctx.room.stale`): `next()`.
-2. **A reply to a menu with a row** whose author sent it: that menu, at any step.
-3. **A plain message**, with no `reply_to_message`, `quote` or `external_reply`: the author's newest
-   menu that is `naming` and was asked within 10 minutes, by the room's clock.
-4. A reply to anything else, or no menu: `next()`.
-
-Then `gameName`: no name → `next()`; `too-long` → edit the menu to the name step with its warning;
-a name → edit the menu to the seats step for it, and only once Telegram accepts the edit,
-`commit(nameGame)`. A failed edit saves nothing, so the menu still asks and the next message tries
-again. The bot sends no message of its own, and the author's message stays.
-
-### Taps
-
-- `e` (✏️ Інша гра): `forgetOldGames`, `commit(askGame)` with the room's clock, then the name step.
-- A tap leading to the game step (`-`): `forgetGame`, then edit, so `← Назад` drops the name.
-- A seat tapped on a typed game (`c`, seats set, no time yet): `stopNaming`.
-- A tap with `c`: the name comes from `menuGame`; with none stored, the menu shows the game step.
-- ✖️ Скасувати: `forgetGame`, then delete the menu as before.
-- A complete menu with `c` opens the pool with the typed name, then `forgetGame`.
-
-### Tests
-
-`buttonData(markup, label)` and `press(stub, label, …)` move into `test/helpers/pools.ts`: a test
-taps the button the last menu message showed, as a person does. One test per new code pins the
-wire format, in the pure `test/pools/pool-menu.test.ts`. Every message a name test sends is dated
-on the room's clock.
-
-
-## Another day (phase 4)
 
 ### The Kyiv calendar (`src/kyiv-time.ts`)
 
@@ -253,10 +168,10 @@ answers `Цей час уже минув — обери інший` and shows th
 ```
 src/
   kyiv-time.ts            + CalendarDay, daysAfter, weekdays, instantOn                phase 4
-  texts.ts                the typed form's copy goes; the name and day steps; weekdays;
-                          later-day labels; commandMenu.pool                            phases 2–4
-  bot.ts                  the alarm's schedule reads poolsWithTimers; namingGames       phases 1, 3
-  chat/schema.ts          migration 7: pools.pinned; migration 8: menu_games            phases 1, 3
+  texts.ts                the typed form's copy goes; the day steps; weekdays;
+                          later-day labels; commandMenu.pool                            phases 2, 4
+  bot.ts                  the alarm's schedule reads poolsWithTimers                    phase 1
+  chat/schema.ts          migration 7: pools.pinned                                     phase 1
   pools/
     pool-store.ts         Pool.pinned, markPinned, poolsWithTimers                      phase 1
     pool-card.ts          postCard pins; unpinCard                                      phase 1
@@ -268,11 +183,9 @@ src/
     pool-rules.ts         + startOfTime, startOfFullHour                                phase 2
     pool-messages.ts      argsErrorText goes; later-day labels                          phases 2, 4
     pool-format.ts        startLabel for later days                                     phase 4
-    menu-store.ts         a menu's typed game (new)                                     phase 3
-    pool-menu-data.ts     the menu's state and button data, split out; codes e, c, d…   phases 3, 4
-    pool-menu.ts          the screens: the name and day steps, gameName                 phases 3, 4
-    pool-menu-taps.ts     ✏️, the typed game's taps; 📅 and its steps                   phases 3, 4
-    pool-menu-names.ts    namingGames: which message names which menu (new)             phase 3
+    pool-menu-data.ts     the menu's state and button data, split out; the d… codes     phase 4
+    pool-menu.ts          the screens: the day steps                                    phase 4
+    pool-menu-taps.ts     📅 and its steps                                              phase 4
 test/
   helpers/pools.ts        open a pool through the menu (new)                            phase 2
   pools/*.test.ts, kyiv-time.test.ts, chat/schema.test.ts, scripts/telegram-setup.test.ts
@@ -282,15 +195,12 @@ docs/specs/mvp/design.md, docs/specs/pool-menu/design.md, README.md             
 ## Testing
 
 - **Pure:** the button data round-trips with the new codes, stays under 64 bytes and rejects
-  unreal dates; each new screen's text and keyboard; `gameName`'s trimming, collapsing, commands
-  and the 32-character limit; the Kyiv calendar across both DST changes; every label in
-  design.md's table, today, tomorrow, later and a day behind.
+  unreal dates; each new screen's text and keyboard; the Kyiv calendar across both DST changes;
+  every label in design.md's table, today, tomorrow, later and a day behind.
 - **Through the object** (`roomWith`, as the pool tests do): a posted card is pinned without a
   notification after its tags, by `/pool` and by the alarm; a refused pin still tags and leaves
   nothing to unpin; after ✖️, the auto-close or a give-up close, the alarm unpins the card by its
   id, and a refused unpin is tried after 1, 2 and 4 minutes, then given up; `/pool cs2 5 21:00`
-  replies with the menu; ✏️ then the
-  author's reply moves the menu to the seats step, someone else's reply and a too-long name don't,
-  and the typed game opens its pool; 📅 → day → hour → minute opens a pool on that date; a passed
-  moment toasts and shows the day step.
-- **Migrations 7 and 8** on an object holding pools and events from migration 6.
+  replies with the menu; 📅 → day → hour → minute opens a pool on that date; a passed moment
+  toasts and shows the day step.
+- **Migration 7** on an object holding pools and events from migration 6.

@@ -12,10 +12,10 @@ Three things get in the way of a pool today:
 - **Two ways in.** `/pool` alone opens the menu, `/pool cs2 5 21:00` opens at once, and the typed
   form has a grammar to remember and its own error replies.
 
-So the card is pinned while the pool is open, the menu becomes the only way to open a pool, and
-the menu learns what the typed form could do and more: a game by name, and a later day.
+So the card is pinned while the pool is open, the menu becomes the only way to open a pool, and the
+menu learns a later day.
 
-**The real change:** an open pool is always one tap away in the pinned bar, and any game on any
+**The real change:** an open pool is always one tap away in the pinned bar, and CS2 or Мафія on any
 day of the coming week opens from the same menu.
 
 ## Audience
@@ -39,10 +39,7 @@ Product decisions are Taras's, from this spec's create session on 2026-12-03, un
 | A refused pin | Logged, not retried | Retrying it through the alarm | A missed pin leaves the chat as it is today (*create*) |
 | A refused unpin | The alarm tries again after 1, 2 and 4 minutes, then gives up | Logging it once | A closed card left pinned is the very thing this feature removes; the pool remembers its card is pinned, and the alarm takes it down, as it already posts a card that didn't go out (council, phase 1) |
 | Opening a pool | The menu only: `/pool` opens the menu, and nothing after it is read | Keeping the typed `/pool гра розмір час`; a line telling a typed `/pool` that pools open with buttons now | "забрати cli /pool… залишити тільки варіацію з меню інтерактивним"; "ніхто не пише /pool cs2 5 21:00… просто має бути тільки /pool" |
-| Other games | ✏️ Інша гра: the author writes the name in reply to the menu | Only CS2 and Мафія; a longer fixed list of buttons | Taras chose it: any game the friends pick up later works without a deploy |
-| A game's name | Any text: one line, 1–32 characters, spaces allowed | One word, as the typed form had | One word existed only because `/pool dota 2` couldn't tell the 2 from a size (*create*) |
-| Where a typed name waits | A row keyed by the menu's message, from ✏️ until the pool opens or the menu goes | In the button data | A Cyrillic name of 32 characters is 64 bytes, all Telegram allows in a button's data (*create*) |
-| How the name is given | A reply to the menu, which then moves to the seats step in place | A second message asking with ForceReply; the author's next message without a reply | One message to keep in step; a next-message rule would take "так" from a side conversation as a game (*create*) |
+| Other games | None: the menu offers CS2 and Мафія only | ✏️ Інша гра, the author typing a name (planned as phase 3, dropped before any code); a longer fixed list | "хай буде просто cs2 та мафія" (Taras, 2026-12-04) |
 | Another day in the menu | 📅 Інший день beside 🕓 Інший час → a day → an hour → minutes | A day step for every pool; tomorrow only | Taras chose it: a pool for today stays one tap |
 | How far ahead | Tomorrow and the six days after it, up to the same weekday next week | Any date | A week covers "на суботу"; any date needs a calendar of buttons (*create*) |
 | A day in the button data | The date itself | Days from today | A menu left open past midnight would move every offset by a day (*create*) |
@@ -68,13 +65,12 @@ Product decisions are Taras's, from this spec's create session on 2026-12-03, un
 
 ```
 /pool (anything after it is ignored)
-   │  menu posted as a reply to /pool; only its author's taps and replies count
+   │  menu posted as a reply to /pool; only its author's taps count
    ▼
-game ─────────────────────────────► seats ──► time ──────────────────────────► pool opens
-  │  CS2 · Мафія                       ▲         │  Зараз · today's full hours     ▲
-  └─ ✏️ Інша гра ─► name step ──(author replies "Dota 2")                         │
-                                                ├─ 🕓 Інший час ─► hour ─► minutes ┤
-                                                └─ 📅 Інший день ─► day ─► hour ─► minutes
+game ──► seats ──► time ──────────────────────────────────────────────► pool opens
+ CS2 · Мафія        │  Зараз · today's full hours                        ▲
+                    ├─ 🕓 Інший час ─► hour ─► minutes ─────────────────┤
+                    └─ 📅 Інший день ─► day ─► hour ─► minutes ─────────┘
 ← Назад goes one step back; ✖️ Скасувати on any step deletes the menu
 ```
 
@@ -89,25 +85,13 @@ All copy below is final. `{…}` marks values. Mockups are taken on Thursday 03.
 ```
 🎮 Новий пул — у що граємо?
 [ CS2 ] [ Мафія ]
-[ ✏️ Інша гра ]
 [ ✖️ Скасувати ]
 ```
 The line `Іншу гру відкривай командою: /pool назва 5 21:00` goes with the typed form.
 
-### Name
-```
-🎮 Новий пул — як називається гра?
-Напиши назву у відповідь на це повідомлення.
-[ ← Назад ] [ ✖️ Скасувати ]
-```
-- The author's reply names the game, and the menu turns into the seats step:
-  `🎮 Dota 2 — скільки місць?`, with the buttons it always had.
-- A name over 32 characters keeps this step, with a third line: `⚠️ Задовга назва — до 32 символів.`
-- `← Назад` returns to the game step.
-
 ### Time
 ```
-🎮 Dota 2 · 5 місць — коли?
+🎮 Мафія · 5 місць — коли?
 [ Зараз ]
 [ 19:00 ] [ 20:00 ] [ 21:00 ]
 [ 22:00 ] [ 23:00 ]
@@ -119,7 +103,7 @@ means now, an older one tomorrow.
 
 ### Day
 ```
-🎮 Dota 2 · 5 місць — який день?
+🎮 Мафія · 5 місць — який день?
 [ Завтра ]
 [ сб 05.12 ] [ нд 06.12 ] [ пн 07.12 ]
 [ вт 08.12 ] [ ср 09.12 ] [ чт 10.12 ]
@@ -130,7 +114,7 @@ means now, an older one tomorrow.
 
 ### Day: the hour, then the minutes
 ```
-🎮 Dota 2 · 5 місць · сб 05.12 — о котрій?
+🎮 Мафія · 5 місць · сб 05.12 — о котрій?
 [ 00 ] [ 01 ] [ 02 ] [ 03 ] [ 04 ] [ 05 ]
 [ 06 ] [ 07 ] [ 08 ] [ 09 ] [ 10 ] [ 11 ]
 [ 12 ] [ 13 ] [ 14 ] [ 15 ] [ 16 ] [ 17 ]
@@ -138,7 +122,7 @@ means now, an older one tomorrow.
 [ ← Назад ] [ ✖️ Скасувати ]
 ```
 ```
-🎮 Dota 2 · 5 місць · сб 05.12 — о 21:__?
+🎮 Мафія · 5 місць · сб 05.12 — о 21:__?
 [ :00 ] [ :05 ] [ :10 ] [ :15 ] [ :20 ] [ :25 ]
 [ :30 ] [ :35 ] [ :40 ] [ :45 ] [ :50 ] [ :55 ]
 [ ← Назад ] [ ✖️ Скасувати ]
@@ -149,7 +133,7 @@ means now, an older one tomorrow.
 
 ### The card and the messages for a later day
 ```
-🎮 Dota 2 · 5 місць · сб 05.12 о 21:00
+🎮 Мафія · 5 місць · сб 05.12 о 21:00
 Автор: Тарас
 
 ✅ Грають (1/5): Тарас
@@ -164,7 +148,7 @@ means now, an older one tomorrow.
 | 2–7 days ahead | `сб 05.12 о 21:00` | `на суботу, 05.12 о 21:00` | ` Старт сб 05.12 о 21:00.` | `(сб 05.12 о 21:00)` |
 | a day behind | `03.12 о 23:30` | — | — | `(23:30)` |
 
-- The opening message in full: `📢 Тарас збирає Dota 2 на суботу, 05.12 о 21:00 — хто грає? {mentions}`.
+- The opening message in full: `📢 Тарас збирає Мафія на суботу, 05.12 о 21:00 — хто грає? {mentions}`.
   The day after `на`: `понеділок`, `вівторок`, `середу`, `четвер`, `п'ятницю`, `суботу`, `неділю`.
 - The card relabels at Kyiv midnight as before: `сб 05.12 о 21:00` → `завтра о 21:00` →
   `сьогодні о 21:00`. A closed card keeps `05.12 о 21:00`.
@@ -174,7 +158,7 @@ means now, an older one tomorrow.
 | Tap | Toast |
 |---|---|
 | A day and time that has passed | `Цей час уже минув — обери інший` |
-| ✏️ Інша гра, a day, an hour, a minute | no text |
+| A day, an hour, a minute | no text |
 
 The other menu toasts stay (`docs/specs/pool-menu/design.md` → *Toasts*).
 
@@ -204,27 +188,16 @@ The other commands keep their lines (`docs/specs/mvp/design.md` → *Command men
 - **`/join` without a reply** joins the newest open pool, which may be one for a later day. A
   reply to the card joins that pool.
 - **Text after `/pool`** isn't read: `/pool cs2 5 21:00` gets the same menu as `/pool`.
-- **The name** counts only from the menu's author, as a reply to that menu. Someone else's reply
-  is just a message. A reply starting with `/` isn't a name. Several lines become one, with the
-  spaces between words collapsed. `<` and `&` show as typed.
-- **A second reply** with a name, while the menu is on a later step, renames the game and returns
-  the menu to the seats step.
-- **The name message stays** in the chat: with only the pin right, the bot can't delete other
-  people's messages.
 - **A menu left open past midnight.** The day buttons carry their dates, so `Завтра` tapped after
   midnight opens for that date, which is now today. A day and time already past gets the toast.
-- **A menu with a typed name, left for over a day**, forgets the name: its next tap returns to the
-  game step.
-- **A late reply.** A name that reaches the bot over 10 minutes late is ignored, like any late
-  command.
 - **Daylight saving.** As in mvp: a time in the spring-forward gap moves an hour later; in the
   repeated autumn hour, the earlier one counts.
-- **Stats.** A pool for a later day, or for a typed game, counts like any other: one opened pool
+- **Stats.** A pool for a later day counts like any other: one opened pool
   and the author's Граю, dated when the pool opened.
 
 ## Out of scope
 
 - Dates beyond a week, and typing a date.
-- Remembering typed games as buttons for next time.
+- Games other than CS2 and Мафія.
 - Deleting Telegram's "pinned" line, and retrying a refused pin.
 - Editing a pool's day or game after it opens: close it and open a new one.
