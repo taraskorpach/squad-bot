@@ -30,6 +30,6 @@ wait for a later day; Taras answered by removing it.
 
 ## Deliverables
 
-- [ ] `/join` goes: its handler, `joinTarget`, `newestOpenPool`, `poolOfMessage`, the `closedPool` reply and the command menu's `join` line, with their tests
-- [ ] Nothing writes `pool_messages` any more: `savePoolMessage` goes from the card's posts and adoption; the table stays, unread
-- [ ] mvp's design.md, this spec's design.md and the README drop `/join`
+- [x] `/join` goes: its handler, `joinTarget`, `newestOpenPool`, `poolOfMessage`, the `closedPool` reply and the command menu's `join` line, with their tests
+- [x] Nothing writes `pool_messages` any more: `savePoolMessage` goes from the card's posts and adoption; the table stays, unread
+- [x] mvp's design.md, this spec's design.md and the README drop `/join`

@@ -18,7 +18,8 @@ needs to know exist to navigate the code — not every file that's touched.
 | `src/pools/pool-store.ts` | `Pool.pinned`, `markPinned`, `poolsWithTimers` (the alarm's schedule) | `decision-alarm-owns-the-unpin.md` |
 | `src/pools/pool-alarm.ts` | Runs `unpin` from `ACTIONS`; `giveUp` forgets a refused unpin | |
 | `src/chat/schema.ts` | Migration 7: `pools.pinned` | |
-| `src/pools/pool-handlers.ts` | `/pool` posts the menu and reads nothing after it | |
+| `src/pools/pool-handlers.ts` | `/pool` posts the menu and reads nothing after it; `/join` is gone; `/pools` stays | |
+| `src/pools/pool-card.ts` (2a) | `postUnderCard(room, cardId, text)`: nothing writes `pool_messages` any more; the table stays, unread | |
 | `src/pools/pool-rules.ts` | `startOfTime` (🕓 Інший час) and `startOfFullHour` (the time step's hours) beside `closingTime` | |
 | `src/pools/pool-menu.ts` | `seatsOf` takes only sizes a seat button offers (`SEAT_ROWS`) | |
 
