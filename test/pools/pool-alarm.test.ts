@@ -287,6 +287,29 @@ describe('midnight', () => {
 		const [edit] = telegram.callsTo('editMessageText');
 		expect(String(edit?.text).split('\n')[0]).toBe('🎮 CS2 · 5 місць · сьогодні о 01:00');
 	});
+
+	it('names a later day until the night it turns завтра, and then сьогодні', async () => {
+		const stub = await opened({ on: '2030-11-21', at: '21:00' }, kyiv(16, 18));
+		const firstLine = (sent: { text?: unknown } | undefined) => String(sent?.text).split('\n')[0];
+		const card = telegram.callsTo('sendMessage').find((sent) => String(sent.text).startsWith('🎮'));
+
+		expect(firstLine(card)).toBe('🎮 CS2 · 5 місць · чт 21.11 о 21:00');
+		expect(await alarmOf(stub)).toBe(kyiv(20, 0));
+
+		now = kyiv(20, 0);
+		await runDurableObjectAlarm(stub);
+		expect(firstLine(telegram.callsTo('editMessageText').at(-1))).toBe(
+			'🎮 CS2 · 5 місць · завтра о 21:00',
+		);
+		expect(await alarmOf(stub)).toBe(kyiv(21, 0));
+
+		now = kyiv(21, 0);
+		await runDurableObjectAlarm(stub);
+		expect(firstLine(telegram.callsTo('editMessageText').at(-1))).toBe(
+			'🎮 CS2 · 5 місць · сьогодні о 21:00',
+		);
+		expect(await alarmOf(stub)).toBe(kyiv(21, 21));
+	});
 });
 
 describe('an unexpected error in the alarm', () => {

@@ -1,6 +1,13 @@
 // Who plays, who waits and who passed, and when a pool starts and ends, decided without storage or
 // Telegram: the actions apply it.
-import { occurrencesAround, type WallTime } from '../kyiv-time';
+import {
+	type CalendarDay,
+	daysBetween,
+	instantOn,
+	kyivDay,
+	occurrencesAround,
+	type WallTime,
+} from '../kyiv-time';
 
 /** Граю, Пас, or 🤷 ±: a maybe, which holds no seat. */
 export type Choice = 'play' | 'pass' | 'maybe';
@@ -61,6 +68,9 @@ const LIFETIME_MS = 3 * 60 * 60 * 1000;
 /** A time picked this soon after it passed means now. */
 const NOW_WINDOW_MS = 60 * 60 * 1000;
 
+/** A pool opens at most this many days after today: tomorrow and the six days after it. */
+export const DAYS_AHEAD = 7;
+
 export function closingTime(openedAt: number, startsAt: number | undefined): number {
 	return (startsAt ?? openedAt) + LIFETIME_MS;
 }
@@ -77,10 +87,14 @@ export function startOfTime(time: WallTime, now: number): number | undefined {
 	return today > now ? today : tomorrow;
 }
 
-/** Today's full hour, or `passed` once the clock has reached it. */
-export function startOfFullHour(hour: number, now: number): number | 'passed' {
-	const start = occurrencesAround({ hour, minute: 0 }, now).today;
-	return start > now ? start : 'passed';
+/**
+ * The moment `time` names on that Kyiv day, or `passed` once the clock has reached it. A day more
+ * than `DAYS_AHEAD` after today has passed too: no menu offers it.
+ */
+export function startOn(day: CalendarDay, time: WallTime, now: number): number | 'passed' {
+	const start = instantOn(day, time);
+	if (start <= now || daysBetween(kyivDay(now), day) > DAYS_AHEAD) return 'passed';
+	return start;
 }
 
 /**

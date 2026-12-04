@@ -6,8 +6,8 @@ import {
 	draw,
 	drawRefusal,
 	lineupOf,
-	startOfFullHour,
 	startOfTime,
+	startOn,
 } from '../../src/pools/pool-rules';
 
 describe('draw', () => {
@@ -107,16 +107,32 @@ describe('startOfTime', () => {
 	});
 });
 
-describe('startOfFullHour', () => {
-	const kyiv = (hour: number, minute = 0) => Date.UTC(2026, 10, 16, hour - 2, minute);
+describe('startOn', () => {
+	// 16.11.2026 in Kyiv, two hours ahead of UTC in winter.
+	const kyiv = (day: number, hour: number, minute = 0) => Date.UTC(2026, 10, day, hour - 2, minute);
+	const on = (day: number) => ({ year: 2026, month: 11, day });
+	const at = (hour: number, minute = 0) => ({ hour, minute });
 
-	it('is today’s full hour while it is ahead', () => {
-		expect(startOfFullHour(21, kyiv(18, 40))).toBe(kyiv(21));
+	it('is the moment the time names on that day, today or up to a week ahead', () => {
+		expect(startOn(on(16), at(21), kyiv(16, 18, 40))).toBe(kyiv(16, 21));
+		expect(startOn(on(17), at(0, 30), kyiv(16, 23, 50))).toBe(kyiv(17, 0, 30));
+		expect(startOn(on(23), at(21), kyiv(16, 18, 40))).toBe(kyiv(23, 21));
 	});
 
 	it('has passed once the clock reaches it', () => {
-		expect(startOfFullHour(19, kyiv(20, 10))).toBe('passed');
-		expect(startOfFullHour(21, kyiv(21))).toBe('passed');
+		expect(startOn(on(16), at(19), kyiv(16, 20, 10))).toBe('passed');
+		expect(startOn(on(16), at(21), kyiv(16, 21))).toBe('passed');
+		expect(startOn(on(16), at(23, 45), kyiv(17, 0, 10))).toBe('passed');
+	});
+
+	it('takes no day further than a week ahead', () => {
+		expect(startOn(on(24), at(0), kyiv(16, 23, 59))).toBe('passed');
+	});
+
+	it('counts the days by the calendar across the spring clock change', () => {
+		const now = Date.UTC(2026, 2, 27, 10); // 12:00 in Kyiv on 27.03, still winter time
+
+		expect(startOn({ year: 2026, month: 3, day: 30 }, at(21), now)).toBe(Date.UTC(2026, 2, 30, 18));
 	});
 });
 

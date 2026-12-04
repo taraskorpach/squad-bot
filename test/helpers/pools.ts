@@ -9,8 +9,10 @@ export interface PoolChoice {
 	by?: User;
 	game?: string;
 	seats?: MenuSeats;
-	/** `now`, or a time such as `21:00`, which follows 🕓 Інший час's rule. */
+	/** `now`, or a time such as `21:00`, which follows 🕓 Інший час's rule unless `on` names a day. */
 	at?: 'now' | `${number}:${number}`;
+	/** A date for the time, such as `2030-11-21`, as 📅 Інший день picks it. */
+	on?: `${number}-${number}-${number}`;
 }
 
 /**
@@ -19,9 +21,9 @@ export interface PoolChoice {
  * a fresh menu, since a menu opens one pool.
  */
 export function completingTap(choice: PoolChoice = {}): { update: Update; commandId: number } {
-	const { by = users.taras, game = 'CS2', seats = 5, at = 'now' } = choice;
+	const { by = users.taras, game = 'CS2', seats = 5, at = 'now', on } = choice;
 	const commandId = freshMessageId();
-	const data = encodeMenu({ author: by.id, game: gameIndex(game), seats, time: timeOf(at) });
+	const data = encodeMenu({ author: by.id, game: gameIndex(game), seats, time: timeOf(at, on) });
 	const update = tap(data, { from: by, messageId: freshMessageId(), replyTo: commandId });
 	return { update, commandId };
 }
@@ -40,8 +42,13 @@ function gameIndex(name: string): number {
 	return index;
 }
 
-function timeOf(at: NonNullable<PoolChoice['at']>): CompleteMenu['time'] {
-	if (at === 'now') return { kind: 'now' };
+function timeOf(at: NonNullable<PoolChoice['at']>, on: PoolChoice['on']): CompleteMenu['time'] {
+	if (at === 'now') {
+		if (on !== undefined) throw new Error('A pool on a day needs a time');
+		return { kind: 'now' };
+	}
 	const [hour = 0, minute = 0] = at.split(':').map(Number);
-	return { kind: 'at', time: { hour, minute } };
+	if (on === undefined) return { kind: 'at', time: { hour, minute } };
+	const [year = 0, month = 0, day = 0] = on.split('-').map(Number);
+	return { kind: 'at', time: { hour, minute }, day: { year, month, day } };
 }

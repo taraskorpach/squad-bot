@@ -1,5 +1,13 @@
 import type { InlineKeyboardMarkup } from 'grammy/types';
-import { clockTime, dayAndMonth, dayAndMonthOf, daysFrom, kyivDay, weekdayOf } from '../kyiv-time';
+import {
+	type CalendarDay,
+	clockTime,
+	dayAndMonth,
+	dayAndMonthOf,
+	daysFrom,
+	kyivDay,
+	weekdayOf,
+} from '../kyiv-time';
 import { escapeHtml } from '../members/mentions';
 import { compareNames, texts } from '../texts';
 import { poolKeyboard } from './pool-keyboards';
@@ -46,10 +54,14 @@ export function startLabel(startsAt: number | undefined, now: number): string {
 	return dated(startsAt);
 }
 
-function laterDay(ms: number): string {
-	const day = kyivDay(ms);
+/** A date by its weekday, `сб 05.12`: a later day on the card, and a day on the menu. */
+export function weekdayDate(day: CalendarDay): string {
 	const weekday = texts.weekdays.short[weekdayOf(day) - 1] ?? '';
-	return texts.pool.card.onDay(weekday, dayAndMonthOf(day), clockTime(ms));
+	return texts.pool.card.day(weekday, dayAndMonthOf(day));
+}
+
+function laterDay(ms: number): string {
+	return texts.pool.card.onDay(weekdayDate(kyivDay(ms)), clockTime(ms));
 }
 
 function dated(ms: number): string {

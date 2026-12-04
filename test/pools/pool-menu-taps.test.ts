@@ -8,7 +8,8 @@ import { roomWith, rows } from '../helpers/rooms';
 import { telegram } from '../helpers/telegram';
 import { CHAT_ID, command, tap, textMessage, users } from '../helpers/updates';
 
-// 16.11.2030 in Kyiv, two hours ahead of UTC. In the future, so no pool's alarm fires mid-test.
+// Saturday 16.11.2030 in Kyiv, two hours ahead of UTC. In the future, so no pool's alarm fires
+// mid-test.
 const kyiv = (hour: number, minute = 0) => Date.UTC(2030, 10, 16, hour - 2, minute);
 const NOW = kyiv(18, 40);
 const MENU_ID = 9001;
@@ -68,17 +69,29 @@ describe('the tests’ completing tap', () => {
 		return button.callback_data;
 	}
 
-	it('carries what the real menu’s last button carries', async () => {
+	/** The step the menu shows after tapping these labels in turn, from its first. */
+	async function walk(labels: readonly string[]): Promise<unknown> {
 		const { stub, commandId } = await menuOpened();
 		let markup = telegram.callsTo('sendMessage').at(-1)?.reply_markup;
-
-		for (const label of ['CS2', '5', '🕓 Інший час', '21']) {
+		for (const label of labels) {
 			await stub.handleUpdate(menuTap(buttonData(markup, label), commandId));
 			markup = telegram.callsTo('editMessageText').at(-1)?.reply_markup;
 		}
+		return markup;
+	}
+
+	it('carries what the real menu’s last button carries', async () => {
+		const markup = await walk(['CS2', '5', '🕓 Інший час', '21']);
 
 		const { update } = completingTap({ game: 'CS2', seats: 5, at: '21:00' });
 		expect(buttonData(markup, ':00')).toBe(update.callback_query?.data);
+	});
+
+	it('carries what the real menu carries for a day', async () => {
+		const markup = await walk(['CS2', '5', '📅 Інший день', 'чт 21.11']);
+
+		const { update } = completingTap({ game: 'CS2', seats: 5, on: '2030-11-21', at: '21:00' });
+		expect(buttonData(markup, '21:00')).toBe(update.callback_query?.data);
 	});
 });
 
@@ -101,6 +114,25 @@ describe('the menu’s taps', () => {
 		expect(telegram.callsTo('editMessageText')).toEqual(
 			Array(4).fill(expect.objectContaining({ chat_id: CHAT_ID, message_id: MENU_ID })),
 		);
+		expect(toasts()).toEqual([undefined, undefined, undefined, undefined]);
+		expect(await rows(stub, 'SELECT id FROM pools')).toEqual([]);
+	});
+
+	it('walk the author through a day’s steps', async () => {
+		const { stub, commandId } = await menuOpened();
+		const author = taras.id;
+
+		await stub.handleUpdate(menuTap(`m:${author}:1:8:d`, commandId));
+		await stub.handleUpdate(menuTap(`m:${author}:1:8:d20301121`, commandId));
+		await stub.handleUpdate(menuTap(`m:${author}:1:8:d20301121o`, commandId));
+		await stub.handleUpdate(menuTap(`m:${author}:1:8:d20301121o21`, commandId));
+
+		expect(edits()).toEqual([
+			'🎮 Мафія · 8 місць — який день?',
+			'🎮 Мафія · 8 місць · чт 21.11 — коли?',
+			'🎮 Мафія · 8 місць · чт 21.11 — о котрій?',
+			'🎮 Мафія · 8 місць · чт 21.11 — о 21:__?',
+		]);
 		expect(toasts()).toEqual([undefined, undefined, undefined, undefined]);
 		expect(await rows(stub, 'SELECT id FROM pools')).toEqual([]);
 	});
@@ -146,8 +178,36 @@ describe('the menu’s taps', () => {
 
 		await stub.handleUpdate(menuTap(`m:${taras.id}:0:5:t19`, commandId));
 
-		expect(toasts()).toEqual(['Ця година вже минула — обери іншу']);
+		expect(toasts()).toEqual(['Цей час уже минув — обери інший']);
 		expect(edits()).toEqual(['🎮 CS2 · 5 місць — коли?']);
+		expect(await rows(stub, 'SELECT id FROM pools')).toEqual([]);
+	});
+
+	it('open a pool on a chosen day: its card and its opening name the day', async () => {
+		const { stub, commandId } = await menuOpened();
+		telegram.reset();
+
+		await stub.handleUpdate(menuTap(`m:${taras.id}:1:8:d203011212130`, commandId));
+
+		expect(await rows(stub, 'SELECT starts_at FROM pools')).toEqual([
+			{ starts_at: Date.UTC(2030, 10, 21, 19, 30) },
+		]);
+		const [card, opening] = telegram.callsTo('sendMessage');
+		expect(String(card?.text).split('\n')[0]).toBe('🎮 Мафія · 8 місць · чт 21.11 о 21:30');
+		expect(opening?.text).toContain('збирає Мафія на четвер, 21.11 о 21:30 — хто грає?');
+	});
+
+	it.each([
+		['has passed', kyiv(21, 30), `d203011162100`],
+		['is over a week ahead', NOW, `d203011242100`],
+	])('show fresh days when the day’s time %s, and open nothing', async (_case, clock, time) => {
+		const { stub, commandId } = await menuOpened(clock);
+		telegram.reset();
+
+		await stub.handleUpdate(menuTap(`m:${taras.id}:0:5:${time}`, commandId));
+
+		expect(toasts()).toEqual(['Цей час уже минув — обери інший']);
+		expect(edits()).toEqual(['🎮 CS2 · 5 місць — який день?']);
 		expect(await rows(stub, 'SELECT id FROM pools')).toEqual([]);
 	});
 

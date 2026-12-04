@@ -1,11 +1,19 @@
 import { Composer, type Filter } from 'grammy';
 import { attempt } from '../chat/attempt';
 import type { BotContext } from '../context';
+import { kyivDay } from '../kyiv-time';
 import { texts } from '../texts';
 import { openPool } from './pool-actions';
 import { gameOf, menuScreen } from './pool-menu';
-import { type CompleteMenu, decodeMenu, isComplete, type MenuState } from './pool-menu-data';
-import { startOfFullHour, startOfTime } from './pool-rules';
+import {
+	type CompleteMenu,
+	decodeMenu,
+	isComplete,
+	type MenuState,
+	type MenuTime,
+	UNSET_TIME,
+} from './pool-menu-data';
+import { startOfTime, startOn } from './pool-rules';
 
 type TapContext = Filter<BotContext, 'callback_query:data'>;
 
@@ -37,8 +45,8 @@ poolMenu.on('callback_query:data', async (ctx, next) => {
 	}
 	const startsAt = startOfChoice(state, now);
 	if (startsAt === 'passed') {
-		await toast(ctx, menu.hourPassed);
-		return showStep(ctx, { ...state, time: { kind: 'unset' } }, now);
+		await toast(ctx, menu.timePassed);
+		return showStep(ctx, { ...state, time: freshStep(state.time) }, now);
 	}
 	await toast(ctx);
 	await openFromMenu(ctx, state, startsAt, now);
@@ -70,16 +78,25 @@ async function openFromMenu(
 	await attempt('pools: closing a used menu', () => ctx.editMessageText(texts.pool.menu.opened));
 }
 
-/** Now is none; a full hour is today's, unless it has passed; another time is now or ahead. */
+/**
+ * Now is none; a full hour is today's; another time follows 🕓 Інший час's rule, or is that
+ * moment on a chosen day. A full hour, or a day's moment, may have passed.
+ */
 function startOfChoice({ time }: CompleteMenu, now: number): number | undefined | 'passed' {
 	switch (time.kind) {
 		case 'now':
 			return undefined;
 		case 'hour':
-			return startOfFullHour(time.hour, now);
+			return startOn(kyivDay(now), { hour: time.hour, minute: 0 }, now);
 		case 'at':
-			return startOfTime(time.time, now);
+			if (time.day === undefined) return startOfTime(time.time, now);
+			return startOn(time.day, time.time, now);
 	}
+}
+
+/** Where a choice that has passed goes back to: a day's time to the dates, an hour to the hours. */
+function freshStep(time: CompleteMenu['time']): MenuTime {
+	return time.kind === 'at' && time.day !== undefined ? { kind: 'days' } : UNSET_TIME;
 }
 
 async function showStep(ctx: TapContext, state: MenuState, now: number): Promise<void> {

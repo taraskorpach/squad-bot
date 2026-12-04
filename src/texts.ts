@@ -42,9 +42,10 @@ export const texts = {
 			today: (time: string): string => `сьогодні о ${time}`,
 			tomorrow: (time: string): string => `завтра о ${time}`,
 			onDate: (date: string, time: string): string => `${date} о ${time}`,
-			/** Two or more days ahead: `сб 05.12 о 21:00`. */
-			onDay: (weekday: string, date: string, time: string): string =>
-				`${weekday} ${date} о ${time}`,
+			/** A date by its weekday: `сб 05.12`, on the card and on the menu's buttons. */
+			day: (weekday: string, date: string): string => `${weekday} ${date}`,
+			/** Two or more days ahead, the day being `day`'s: `сб 05.12 о 21:00`. */
+			onDay: (day: string, time: string): string => `${day} о ${time}`,
 			author: (name: string): string => `Автор: ${name}`,
 			closed: '🔒 закрито',
 			closedByAuthor: '🔒 закрито автором',
@@ -116,17 +117,26 @@ export const texts = {
 			games: ['CS2', 'Мафія'],
 			pickGame: '🎮 Новий пул — у що граємо?',
 			pickSeats: (game: string): string => `🎮 ${game} — скільки місць?`,
-			pickTime: (game: string, seats: string): string => `🎮 ${game} · ${seats} — коли?`,
-			pickHour: (game: string, seats: string): string => `🎮 ${game} · ${seats} — о котрій?`,
-			pickMinute: (game: string, seats: string, hour: string): string =>
-				`🎮 ${game} · ${seats} — о ${hour}:__?`,
+			pickTime: (game: string, chosen: string): string => `🎮 ${game} · ${chosen} — коли?`,
+			pickDay: (game: string, chosen: string): string => `🎮 ${game} · ${chosen} — який день?`,
+			pickHour: (game: string, chosen: string): string => `🎮 ${game} · ${chosen} — о котрій?`,
+			pickMinute: (game: string, chosen: string, hour: string): string =>
+				`🎮 ${game} · ${chosen} — о ${hour}:__?`,
+			/** What a header says is chosen: the seats, then the day once there is one. */
+			chosen: (seats: string, day?: string): string =>
+				day === undefined ? seats : `${seats} · ${day}`,
+			/** A chosen day in a header, when it is today or tomorrow. */
+			today: 'сьогодні',
+			tomorrow: 'завтра',
 			noLimitButton: '∞ Без ліміту',
 			nowButton: 'Зараз',
 			otherTimeButton: '🕓 Інший час',
+			otherDayButton: '📅 Інший день',
+			tomorrowButton: 'Завтра',
 			backButton: '← Назад',
 			cancelButton: '✖️ Скасувати',
 			notYours: 'Це меню не твоє — відкрий своє: /pool',
-			hourPassed: 'Ця година вже минула — обери іншу',
+			timePassed: 'Цей час уже минув — обери інший',
 			cancelled: 'Скасовано',
 			/** The menu in place of itself, when Telegram won't delete it after the pool opened. */
 			opened: '✅ Пул відкрито',
