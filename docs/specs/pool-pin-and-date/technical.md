@@ -58,30 +58,49 @@ messages in the chat' })` gives a refusal. Tests run the unpin with `runDurableO
 
 ## The menu only (phase 2)
 
+Shaped by the phase's council (`research/phase-2/2026-12-03-menu-only-council-plan.md`).
+
 - **`/pool`** (`src/pools/pool-handlers.ts`) replies with `menuScreen(menuFor(author), clock)`
-  whatever follows it. The parse branch and its error reply go.
-- **`src/pools/pool-args.ts` goes.** `parsePoolArgs` and its types go with it. `startOf` and its
-  one-hour window move to `src/pools/pool-rules.ts`, beside `closingTime`. `POOL_SIZES` moves to
-  `src/pools/pool-menu.ts`, its only user. `MAX_GAME_LENGTH` (32) moves to phase 3's name rule.
+  whatever follows it. With text after it, the menu's text gets a first line,
+  `texts.pool.menu.buttonsOnly`: `Пул тепер відкривається лише кнопками 👇`. The text itself is
+  never read. The parse branch and its error reply go.
+- **`src/pools/pool-args.ts` goes.** `parsePoolArgs` and its types go with it. The two time rules
+  move to `src/pools/pool-rules.ts`, beside `closingTime`, named for what they do:
+  `startOfTime(time, now)` (was `startOf`: under an hour past means now, older means tomorrow) and
+  `startOfFullHour(hour, now): number | 'passed'` (today's full hour, out of `startOfChoice`).
+  `startOfChoice` in the taps stays a switch over them. `POOL_SIZES` goes: `seatsOf` takes a size
+  only when a seat button carries it (`SEAT_ROWS.flat()`). `MAX_GAME_LENGTH` returns in phase 3's
+  name rule.
 - **Copy** (`src/texts.ts`): `pool.replies.badSize`, `badTime` and `badToken` go, and
   `argsErrorText` in `pool-messages.ts` with them. `commandMenu.pool` becomes `Відкрити пул`.
-  `pool.menu.pickGame` loses its second line.
+  `pool.menu.pickGame` loses its second line. Comments that describe a typed or "bare" `/pool` say
+  what is true now; `PoolRequest.openedAt` is when the pool opened.
+- **No checker finds leftovers**: `tsconfig.json` has no `noUnusedLocals`, and Biome's preset
+  doesn't flag unused exports. The guard is a grep across `src`, `test`, `scripts` and the README
+  for every removed name and for `bare /pool`, `typed`, `by command`, `[гра]`, `sent /pool`.
 - **The command menu** in Telegram changes only when the setup script's `webhook` runs again
   (`scripts/configure-telegram.ts` calls `setMyCommands` there). The README says so.
 
 ### Tests open pools through the menu
 
-`test/helpers/pools.ts` (new) opens a pool as a person does: `/pool` from the author, then the one
-tap that completes the menu, its data built with `encodeMenu` from `src/pools/pool-menu.ts`:
+`test/helpers/pools.ts` (new) opens a pool with the menu's completing tap, the one tap that
+carries the whole menu (each button carries every choice so far):
 
 ```ts
-await openFromMenu(stub, { from: users.taras, game: 0, seats: 5, time: { kind: 'hour', hour: 21 } });
+await openFromMenu(stub, { by: users.taras, game: 'CS2', seats: 5, at: '21:00' });
 ```
 
-The tap is `tap(data, { from, messageId: MENU_ID, replyTo: commandId })`, as
-`test/pools/pool-menu-taps.test.ts` does. Rooms that open pools add `poolMenu` to their features.
-Two differences from the typed path: the pool is dated by the room's clock (a tap has no date),
-and the game is CS2 or Мафія until phase 3 adds typed games.
+- `game` is a name from `texts.pool.menu.games`; an unknown one throws. `at` is `'now'` or a time
+  as typed, which follows 🕓 Інший час's rule. It returns the `/pool` id the card replies to.
+- `completingTap(choice)` builds the update alone, for a test that arms a failure first. Each tap
+  gets a fresh menu id and `/pool` id (`freshMessageId`, exported by `test/helpers/updates.ts`):
+  the menu's double-tap guard holds a menu id for a minute (`pool-menu-taps.ts:20`).
+- No `/pool` update is sent, so a `telegram.fail('sendMessage')` still hits the card.
+- A drift test in `test/pools/pool-menu-taps.test.ts` walks the real menu from `/pool`, reading
+  each step's buttons, and checks its last button carries `completingTap`'s data.
+- A tap dates the opening by the room's clock. Each test file keeps its clock in a `let now` it
+  moves itself, as `pool-alarm.test.ts` does: open at the opening time, then move on.
+- Rooms that open pools add `poolMenu` to their features. Until phase 3 the game is CS2 or Мафія.
 
 ## A typed game (phase 3)
 
@@ -216,8 +235,8 @@ src/
     pool-alarm.ts         runs and gives up the unpin                                   phase 1
     pool-actions.ts       the close message names a later day                           phase 4
     pool-handlers.ts      /pool always replies with the menu                            phase 2
-    pool-args.ts          deleted: startOf to pool-rules.ts, POOL_SIZES to pool-menu.ts  phase 2
-    pool-rules.ts         + startOf                                                     phase 2
+    pool-args.ts          deleted; POOL_SIZES goes                                      phase 2
+    pool-rules.ts         + startOfTime, startOfFullHour                                phase 2
     pool-messages.ts      argsErrorText goes; later-day labels                          phases 2, 4
     pool-format.ts        startLabel for later days                                     phase 4
     menu-store.ts         a menu's typed game (new)                                     phase 3

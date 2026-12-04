@@ -16,23 +16,27 @@ same-files-as: [1]
 
 ## Implementation guidance
 
+The council reshaped this phase (`research/phase-2/2026-12-03-menu-only-council-plan.md`).
+
 - **Tests first, with no behavior change** (`technical.md` → *Tests open pools through the menu*):
-  move every test that opens a pool by a typed `/pool` onto `openFromMenu`, while the typed form
-  still works, and keep each test's assertions. What legitimately changes: the game (CS2 or Мафія),
-  a time picked as a menu time, and the opening dated by the room's clock rather than the message.
-  The suite is green before any source changes.
-- **Then the removal**: `/pool` replies with the menu whatever follows it; `parsePoolArgs`, its
-  types, `argsErrorText` and the three error texts go; `startOf` moves beside `closingTime` with its
-  tests, `POOL_SIZES` into the menu. `tsc` and Biome's unused-code checks find what's left.
-- **Then the copy and docs**: the game step's second line, `commandMenu.pool`, and the design docs
-  of mvp (the `/pool` grammar row, its error rows, the command menu) and pool-menu (`/pool` with
-  nothing after it, games by command), each pointing here. The README says `webhook` refreshes the
-  command menu.
+  the helper and its drift test, then one test file per commit (callbacks, handlers, alarm), each
+  green, each keeping its assertions. What legitimately changes: the game (CS2 or Мафія), a time
+  as the menu takes it, and the opening dated by the room's clock, kept in a `let now` the file
+  moves itself. Test names say what they test. The suite is green before any source changes.
+- **Then the removal, red first**: a test that `/pool cs2 5 21:00` replies with the menu under
+  `Пул тепер відкривається лише кнопками 👇`; then `parsePoolArgs`, its types, `argsErrorText` and
+  the three error texts go; `startOfTime` and `startOfFullHour` move into `pool-rules.ts` with
+  their tests; `POOL_SIZES` goes. The grep in technical.md is the guard: nothing else finds an
+  unused export.
+- **Then the copy and docs**: the game step's second line, `commandMenu.pool`, stale comments, and
+  the design docs of mvp (the `/pool` grammar row, its error rows, the command menu) and pool-menu
+  (`/pool` with nothing after it, games by command), each pointing here. The README says `webhook`
+  refreshes the command menu.
 
 ## Deliverables
 
-- [ ] Tests open pools through the menu (`openFromMenu`), each asserting what it asserted before; the suite passes unchanged in `src/`
-- [ ] `/pool` with anything after it replies with the menu; `parsePoolArgs`, `argsErrorText` and the typed form's error texts go; `startOf` moves into `pool-rules.ts` and `POOL_SIZES` into `pool-menu.ts`
+- [ ] Tests open pools through the menu (`openFromMenu`, `completingTap`, a drift test against the real menu), one file per commit, each asserting what it asserted before; the suite passes unchanged in `src/`
+- [ ] `/pool` with anything after it replies with the menu under `Пул тепер відкривається лише кнопками 👇`; `parsePoolArgs`, `argsErrorText` and the typed form's error texts go; `startOfTime` and `startOfFullHour` live in `pool-rules.ts`; `POOL_SIZES` goes; the grep finds nothing
 - [ ] The game step reads `🎮 Новий пул — у що граємо?`, the command menu `Відкрити пул`; mvp's and pool-menu's design.md and the README say `/pool` opens the menu
 
 ## Phase-local notes

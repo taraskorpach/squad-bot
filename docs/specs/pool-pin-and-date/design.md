@@ -92,7 +92,12 @@ All copy below is final. `{…}` marks values. Mockups are taken on Thursday 03.
 [ ✏️ Інша гра ]
 [ ✖️ Скасувати ]
 ```
-The line `Іншу гру відкривай командою: /pool назва 5 21:00` goes with the typed form.
+The line `Іншу гру відкривай командою: /pool назва 5 21:00` goes with the typed form. A `/pool`
+with anything after it, `/pool cs2 5 21:00` from habit, gets the same menu with one line above it:
+```
+Пул тепер відкривається лише кнопками 👇
+🎮 Новий пул — у що граємо?
+```
 
 ### Name
 ```
@@ -203,7 +208,8 @@ The other commands keep their lines (`docs/specs/mvp/design.md` → *Command men
   eight days. Its opening tags everyone that day; the start ping comes on the day.
 - **`/join` without a reply** joins the newest open pool, which may be one for a later day. A
   reply to the card joins that pool.
-- **`/pool cs2 5 21:00`** opens the menu; the text after `/pool` is ignored.
+- **`/pool cs2 5 21:00`** opens the menu under `Пул тепер відкривається лише кнопками 👇`; the
+  text after `/pool` isn't read.
 - **The name** counts only from the menu's author, as a reply to that menu. Someone else's reply
   is just a message. A reply starting with `/` isn't a name. Several lines become one, with the
   spaces between words collapsed. `<` and `&` show as typed.
