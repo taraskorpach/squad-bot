@@ -49,6 +49,14 @@ describe('nextDue', () => {
 		expect(nextDue([{ ...timed, startPinged: true }], kyiv(16, 22))).toBe(MIDNIGHT);
 	});
 
+	it('is the first midnight that changes a card days ahead, not its start', () => {
+		const saturday = pool({ startsAt: kyiv(21, 21), closesAt: kyiv(22, 0) });
+
+		expect(nextDue([saturday], kyiv(16, 19))).toBe(kyiv(20, 0));
+		expect(nextDue([saturday], kyiv(20, 0, 1))).toBe(kyiv(21, 0));
+		expect(nextDue([{ ...saturday, startPinged: true }], kyiv(21, 0, 1))).toBe(kyiv(22, 0));
+	});
+
 	it('is the midnight that turns завтра into сьогодні, before a start after it', () => {
 		const tomorrow = pool({ startsAt: kyiv(17, 1), closesAt: kyiv(17, 4) });
 

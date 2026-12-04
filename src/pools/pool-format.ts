@@ -1,5 +1,5 @@
 import type { InlineKeyboardMarkup } from 'grammy/types';
-import { clockTime, dayAndMonth, daysFrom } from '../kyiv-time';
+import { clockTime, dayAndMonth, dayAndMonthOf, daysFrom, kyivDay, weekdayOf } from '../kyiv-time';
 import { escapeHtml } from '../members/mentions';
 import { compareNames, texts } from '../texts';
 import { poolKeyboard } from './pool-keyboards';
@@ -35,14 +35,21 @@ export function renderCard(
 	return open ? { text, keyboard: poolKeyboard(pool, lineup) } : { text };
 }
 
-/** An open card's start: now, today, tomorrow, or the date of a start a day behind. */
+/** An open card's start: now, today, tomorrow, a later day by its weekday, or a day behind. */
 export function startLabel(startsAt: number | undefined, now: number): string {
 	const { card } = texts.pool;
 	if (startsAt === undefined) return card.now;
 	const days = daysFrom(now, startsAt);
 	if (days === 0) return card.today(clockTime(startsAt));
 	if (days === 1) return card.tomorrow(clockTime(startsAt));
+	if (days > 1) return laterDay(startsAt);
 	return dated(startsAt);
+}
+
+function laterDay(ms: number): string {
+	const day = kyivDay(ms);
+	const weekday = texts.weekdays.short[weekdayOf(day) - 1] ?? '';
+	return texts.pool.card.onDay(weekday, dayAndMonthOf(day), clockTime(ms));
 }
 
 function dated(ms: number): string {

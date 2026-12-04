@@ -42,6 +42,9 @@ export const texts = {
 			today: (time: string): string => `сьогодні о ${time}`,
 			tomorrow: (time: string): string => `завтра о ${time}`,
 			onDate: (date: string, time: string): string => `${date} о ${time}`,
+			/** Two or more days ahead: `сб 05.12 о 21:00`. */
+			onDay: (weekday: string, date: string, time: string): string =>
+				`${weekday} ${date} о ${time}`,
 			author: (name: string): string => `Автор: ${name}`,
 			closed: '🔒 закрито',
 			closedByAuthor: '🔒 закрито автором',
@@ -68,10 +71,12 @@ export const texts = {
 			openingNow: 'зараз',
 			openingToday: (time: string): string => `на ${time}`,
 			openingTomorrow: (time: string): string => `на завтра, ${time}`,
-			openingOnDate: (date: string, time: string): string => `на ${date}, ${time}`,
+			openingOnDay: (weekday: string, date: string, time: string): string =>
+				`на ${weekday}, ${date} о ${time}`,
 			squadComplete: (game: string, mentions: string): string =>
 				`🎮 Склад на ${game} зібрано: ${mentions}.`,
 			startsAt: (time: string): string => ` Старт о ${time}.`,
+			startsOn: (label: string): string => ` Старт ${label}.`,
 			movedUp: (mention: string, game: string): string =>
 				`${mention}, звільнилось місце — ти граєш у ${game}.`,
 			drawn: (squad: string, bench: string): string =>
@@ -136,6 +141,11 @@ export const texts = {
 			onBench: (count: number): string => `, +${count} на лаві`,
 			cardLink: (url: string): string => ` → <a href="${url}">картка</a>`,
 		},
+	},
+	/** The days of the week, Monday first: short on the card and the buttons, and after «на». */
+	weekdays: {
+		short: ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'],
+		on: ['понеділок', 'вівторок', 'середу', 'четвер', "п'ятницю", 'суботу', 'неділю'],
 	},
 	/** A post sent to the chat that the chat has already seen. */
 	shares: {

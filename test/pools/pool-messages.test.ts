@@ -41,11 +41,20 @@ describe('drawText', () => {
 
 describe('closedByAuthorText', () => {
 	it('names the pool by its start time, when it had one', () => {
-		expect(closedByAuthorText('CS2', kyiv(16, 21), ['m1', 'm2'])).toBe(
+		expect(closedByAuthorText('CS2', kyiv(16, 21), ['m1', 'm2'], kyiv(16, 19))).toBe(
 			'✖️ Пул на CS2 (21:00) закрито автором. m1, m2',
 		);
-		expect(closedByAuthorText('R&D', undefined, ['m1'])).toBe(
+		expect(closedByAuthorText('R&D', undefined, ['m1'], kyiv(16, 19))).toBe(
 			'✖️ Пул на R&amp;D закрито автором. m1',
+		);
+	});
+
+	it('names the day of a start after today', () => {
+		expect(closedByAuthorText('CS2', kyiv(17, 21), ['m1'], kyiv(16, 19))).toBe(
+			'✖️ Пул на CS2 (завтра о 21:00) закрито автором. m1',
+		);
+		expect(closedByAuthorText('CS2', kyiv(21, 21), ['m1'], kyiv(16, 19))).toBe(
+			'✖️ Пул на CS2 (сб 21.11 о 21:00) закрито автором. m1',
 		);
 	});
 });
@@ -120,6 +129,15 @@ describe('squadCompleteText', () => {
 		);
 	});
 
+	it('names the day of a start after today', () => {
+		expect(squadCompleteText('CS2', ['m1'], kyiv(17, 21), kyiv(16, 19))).toBe(
+			'🎮 Склад на CS2 зібрано: m1. Старт завтра о 21:00.',
+		);
+		expect(squadCompleteText('CS2', ['m1'], kyiv(21, 21), kyiv(16, 19))).toBe(
+			'🎮 Склад на CS2 зібрано: m1. Старт сб 21.11 о 21:00.',
+		);
+	});
+
 	it('leaves the start out for a pool now or a start already past', () => {
 		expect(squadCompleteText('R&D', ['m1'], undefined, kyiv(16, 19))).toBe(
 			'🎮 Склад на R&amp;D зібрано: m1.',
@@ -144,6 +162,8 @@ describe('openingWhen', () => {
 		['now', undefined, 'зараз'],
 		['later the same day', kyiv(16, 21), 'на 21:00'],
 		['tomorrow', kyiv(17, 1), 'на завтра, 01:00'],
+		['on a later day', kyiv(21, 21), 'на суботу, 21.11 о 21:00'],
+		['on a later Friday', kyiv(20, 19), "на п'ятницю, 20.11 о 19:00"],
 	])('says when a pool starts %s, against when it opened', (_case, startsAt, when) => {
 		expect(openingWhen(startsAt, kyiv(16, 18))).toBe(when);
 	});

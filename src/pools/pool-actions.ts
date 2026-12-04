@@ -150,7 +150,12 @@ export async function showClose(room: RoomAccess, poolId: number): Promise<void>
 	const { pool, lineup } = state;
 	const others = [...lineup.players, ...lineup.bench].filter((id) => id !== pool.authorId);
 	if (others.length === 0) return;
-	const text = closedByAuthorText(pool.game, pool.startsAt, mentionsIn(state, others));
+	const text = closedByAuthorText(
+		pool.game,
+		pool.startsAt,
+		mentionsIn(state, others),
+		room.clock(),
+	);
 	await postUnderCard(room, pool.messageId, text);
 }
 

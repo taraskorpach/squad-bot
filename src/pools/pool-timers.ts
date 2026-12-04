@@ -26,7 +26,7 @@ export function dueActions(pool: Pool, now: number): TimerAction[] {
 export function nextDue(pools: readonly Pool[], now: number): number | undefined {
 	const times = pools.flatMap((pool) => [
 		...dueTimes(pool).map(({ at }) => at),
-		...(relabelsAtMidnight(pool, now) ? [nextMidnight(now)] : []),
+		...[nextRelabel(pool, now)].filter((at) => at !== undefined),
 	]);
 	return times.length > 0 ? Math.min(...times) : undefined;
 }
@@ -57,8 +57,19 @@ function closedPoolTimes(pool: Pool): DueTime[] {
 	return pool.pinned ? [{ action: 'unpin', at: pool.openedAt }] : [];
 }
 
-/** An open card says сьогодні or завтра, and midnight will say something else. */
-function relabelsAtMidnight(pool: Pool, now: number): boolean {
-	if (pool.status !== 'open' || pool.messageId === undefined) return false;
-	return startLabel(pool.startsAt, now) !== startLabel(pool.startsAt, nextMidnight(now));
+/**
+ * The first midnight ahead, before the pool closes, at which an open card's day label changes: a
+ * card days ahead keeps `сб 05.12` until the night it turns `завтра`.
+ */
+function nextRelabel(pool: Pool, now: number): number | undefined {
+	if (pool.status !== 'open' || pool.messageId === undefined) return undefined;
+	const label = startLabel(pool.startsAt, now);
+	for (
+		let midnight = nextMidnight(now);
+		midnight < pool.closesAt;
+		midnight = nextMidnight(midnight)
+	) {
+		if (startLabel(pool.startsAt, midnight) !== label) return midnight;
+	}
+	return undefined;
 }
