@@ -98,11 +98,11 @@ export async function showAnswer(
 	if (decision.squadCompleted) {
 		const mentions = mentionsIn(state, lineup.players);
 		const text = squadCompleteText(pool.game, mentions, pool.startsAt, room.clock());
-		await postUnderCard(room, poolId, pool.messageId, text);
+		await postUnderCard(room, pool.messageId, text);
 	}
 	for (const userId of decision.movedUp) {
 		const [mention = ''] = mentionsIn(state, [userId]);
-		await postUnderCard(room, poolId, pool.messageId, movedUpText(mention, pool.game));
+		await postUnderCard(room, pool.messageId, movedUpText(mention, pool.game));
 	}
 }
 
@@ -132,7 +132,7 @@ export async function showDraw(
 	const state = room.read((sql) => cardState(sql, poolId));
 	if (!state) return;
 	const text = drawText(mentionsIn(state, squad), mentionsIn(state, bench));
-	await postUnderCard(room, poolId, state.pool.messageId, text);
+	await postUnderCard(room, state.pool.messageId, text);
 }
 
 /** Closes a pool that is still open; false when it already was. */
@@ -151,7 +151,7 @@ export async function showClose(room: RoomAccess, poolId: number): Promise<void>
 	const others = [...lineup.players, ...lineup.bench].filter((id) => id !== pool.authorId);
 	if (others.length === 0) return;
 	const text = closedByAuthorText(pool.game, pool.startsAt, mentionsIn(state, others));
-	await postUnderCard(room, poolId, pool.messageId, text);
+	await postUnderCard(room, pool.messageId, text);
 }
 
 /** The one way a pool closes: the author's ✖️ now, and its three hours from phase 8's alarm. */

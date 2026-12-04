@@ -11,14 +11,7 @@ import { answersOf } from './answer-store';
 import { type Card, renderCard } from './pool-format';
 import { openingMessages, openingWhen } from './pool-messages';
 import { type Lineup, lineupOf } from './pool-rules';
-import {
-	markPinned,
-	type Pool,
-	poolById,
-	saveCard,
-	saveCardRender,
-	savePoolMessage,
-} from './pool-store';
+import { markPinned, type Pool, poolById, saveCard, saveCardRender } from './pool-store';
 
 /** What a card shows: the pool, its lineup, and everyone on it, leavers included. */
 export interface CardState {
@@ -83,7 +76,7 @@ export async function postCard(
 		mentionsIn(state, others),
 		room.mentionChunk,
 	);
-	for (const text of opening) await postUnderCard(room, poolId, sent.message_id, text);
+	for (const text of opening) await postUnderCard(room, sent.message_id, text);
 	await pinCard(room, poolId, sent.message_id);
 	return true;
 }
@@ -129,10 +122,9 @@ export async function refreshCard(room: RoomAccess, poolId: number): Promise<voi
 	if (accepted) room.write((sql) => saveCardRender(sql, poolId, render));
 }
 
-/** A message under the card, replying to it once there is one, recorded as the pool's. */
+/** A message under the card, replying to it once there is one. True once it went out. */
 export async function postUnderCard(
 	room: RoomAccess,
-	poolId: number,
 	cardId: number | undefined,
 	text: string,
 ): Promise<boolean> {
@@ -140,7 +132,6 @@ export async function postUnderCard(
 	const sent = await attempt('pools: a message under the card', () =>
 		room.api.sendMessage(room.chatId, text, format),
 	);
-	if (sent) room.write((sql) => savePoolMessage(sql, poolId, sent.message_id));
 	return sent !== undefined;
 }
 

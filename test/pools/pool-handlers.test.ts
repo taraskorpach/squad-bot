@@ -151,15 +151,14 @@ describe('opening a pool', () => {
 		]);
 	});
 
-	it('records the card and every message under it as the pool’s', async () => {
+	it('records the card on the pool, and no message in pool_messages, which nothing reads', async () => {
 		const stub = await roomKnowing(EVERYONE);
 
 		await openFromMenu(stub);
 
 		const [pool] = await rows(stub, 'SELECT message_id FROM pools');
-		const recorded = await rows(stub, 'SELECT message_id FROM pool_messages ORDER BY message_id');
-		expect(recorded).toHaveLength(3);
-		expect(recorded[0]).toEqual({ message_id: pool?.message_id });
+		expect(pool?.message_id).toBeGreaterThan(0);
+		expect(await rows(stub, 'SELECT message_id FROM pool_messages')).toEqual([]);
 	});
 
 	it('opens a pool for now that closes three hours after it opened', async () => {
@@ -186,7 +185,6 @@ describe('opening a pool', () => {
 			{ message_id: null },
 		]);
 		expect(telegram.callsTo('sendMessage')).toHaveLength(1);
-		expect(await rows(stub, 'SELECT message_id FROM pool_messages')).toEqual([]);
 	});
 });
 

@@ -96,7 +96,7 @@ async function startPing(room: RoomAccess, pool: Pool, now: number): Promise<boo
 		pool.size,
 		maybes,
 	);
-	const sent = await postUnderCard(room, pool.id, pool.messageId, text);
+	const sent = await postUnderCard(room, pool.messageId, text);
 	// Not sent: the flag goes back, so the retry pings.
 	if (!sent) room.write((sql) => markStartPinged(sql, pool.id, false));
 	return sent;

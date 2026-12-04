@@ -109,7 +109,7 @@ export function closeOpenPool(sql: SqlStorage, poolId: number, by: 'auto' | 'aut
 	return closed > 0;
 }
 
-/** The card is posted: the pool knows its message, and the message knows its pool. */
+/** The card is posted: the pool knows its message and its render. */
 export function saveCard(sql: SqlStorage, poolId: number, messageId: number, render: string): void {
 	sql.exec(
 		'UPDATE pools SET message_id = ?, card_render = ? WHERE id = ?',
@@ -117,29 +117,19 @@ export function saveCard(sql: SqlStorage, poolId: number, messageId: number, ren
 		render,
 		poolId,
 	);
-	savePoolMessage(sql, poolId, messageId);
 }
 
 /** A tap on a card whose id was never stored: that message is the card. */
 export function adoptCard(sql: SqlStorage, poolId: number, messageId: number): void {
-	const adopted = sql.exec(
+	sql.exec(
 		'UPDATE pools SET message_id = ? WHERE id = ? AND message_id IS NULL',
 		messageId,
 		poolId,
-	).rowsWritten;
-	if (adopted > 0) savePoolMessage(sql, poolId, messageId);
+	);
 }
 
 export function saveCardRender(sql: SqlStorage, poolId: number, render: string): void {
 	sql.exec('UPDATE pools SET card_render = ? WHERE id = ?', render, poolId);
-}
-
-export function savePoolMessage(sql: SqlStorage, poolId: number, messageId: number): void {
-	sql.exec(
-		'INSERT OR IGNORE INTO pool_messages (message_id, pool_id) VALUES (?, ?)',
-		messageId,
-		poolId,
-	);
 }
 
 function poolOf(row: PoolRow): Pool {

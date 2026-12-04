@@ -165,7 +165,6 @@ describe('✅ and ❌', () => {
 		await stub.handleUpdate(tap('p:1:in', { from: oleg, messageId: 555 }));
 
 		expect(await rows(stub, 'SELECT message_id FROM pools')).toEqual([{ message_id: 555 }]);
-		expect(await rows(stub, 'SELECT message_id FROM pool_messages')).toEqual([{ message_id: 555 }]);
 		expect(telegram.callsTo('editMessageText')).toMatchObject([{ message_id: 555 }]);
 	});
 
