@@ -2,7 +2,9 @@ import { runInDurableObject } from 'cloudflare:test';
 import type { User } from 'grammy/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pooling } from '../../src/pools/pool-handlers';
-import { type RoomSeams, type RoomStub, roomWith, rows } from '../helpers/rooms';
+import { poolMenu } from '../../src/pools/pool-menu-taps';
+import { openFromMenu } from '../helpers/pools';
+import { type RoomStub, roomWith, rows } from '../helpers/rooms';
 import { telegram } from '../helpers/telegram';
 import { CHAT_ID, command, textMessage, users } from '../helpers/updates';
 
@@ -20,14 +22,17 @@ const EVERYONE = [
 	users.sasha,
 ];
 
+let now: number;
+
 beforeEach(() => {
 	const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
 	return () => quiet.mockRestore();
 });
 
-/** A room where each of these people has written, so the bot knows them, a second after /pool. */
-async function roomKnowing(people: User[], seams: RoomSeams = {}): Promise<RoomStub> {
-	const stub = await roomWith([pooling], { clock: () => OPENED_AT + 1000, ...seams });
+/** A room where each of these people has written, so the bot knows them; it is `OPENED_AT`. */
+async function roomKnowing(people: User[]): Promise<RoomStub> {
+	now = OPENED_AT;
+	const stub = await roomWith([pooling, poolMenu], { clock: () => now });
 	for (const person of people) await stub.handleUpdate(textMessage('привіт', { from: person }));
 	return stub;
 }
@@ -49,12 +54,11 @@ function replyTo(messageId: unknown) {
 	};
 }
 
-describe('/pool', () => {
+describe('opening a pool', () => {
 	it('posts the card in reply, with the author playing, then tags everyone else under it', async () => {
 		const stub = await roomKnowing(EVERYONE);
-		const call = poolCommand('/pool cs2 21:00');
 
-		await stub.handleUpdate(call);
+		const commandId = await openFromMenu(stub, { at: '21:00' });
 
 		const [pool] = await rows(stub, 'SELECT id, message_id FROM pools');
 		const { andriy, dima, ihor, maks, oleg, sasha } = users;
@@ -62,13 +66,13 @@ describe('/pool', () => {
 			{
 				chat_id: CHAT_ID,
 				text: [
-					'🎮 cs2 · 5 місць · сьогодні о 21:00',
+					'🎮 CS2 · 5 місць · сьогодні о 21:00',
 					'Автор: Тарас',
 					'',
 					'✅ Грають (1/5): Тарас',
 					'⏳ Ще не відповіли: Андрій, Діма, Ігор, Макс, Олег, Саша',
 				].join('\n'),
-				...replyTo(call.message?.message_id),
+				...replyTo(commandId),
 				reply_markup: {
 					inline_keyboard: [
 						[
@@ -85,7 +89,7 @@ describe('/pool', () => {
 			},
 			{
 				chat_id: CHAT_ID,
-				text: `📢 Тарас збирає cs2 на 21:00 — хто грає? ${[andriy, dima, ihor, maks, oleg].map(link).join(', ')}`,
+				text: `📢 Тарас збирає CS2 на 21:00 — хто грає? ${[andriy, dima, ihor, maks, oleg].map(link).join(', ')}`,
 				...replyTo(pool?.message_id),
 			},
 			{ chat_id: CHAT_ID, text: `📢 ${link(sasha)}`, ...replyTo(pool?.message_id) },
@@ -95,7 +99,7 @@ describe('/pool', () => {
 	it('pins the card without a notification once everyone is tagged, and remembers the pin', async () => {
 		const stub = await roomKnowing(EVERYONE);
 
-		await stub.handleUpdate(poolCommand('/pool CS2'));
+		await openFromMenu(stub);
 
 		const [pool] = await rows(stub, 'SELECT message_id, pinned FROM pools');
 		expect(telegram.callsTo('pinChatMessage')).toEqual([
@@ -113,7 +117,7 @@ describe('/pool', () => {
 			description: 'not enough rights to manage pinned messages in the chat',
 		});
 
-		await stub.handleUpdate(poolCommand('/pool CS2'));
+		await openFromMenu(stub);
 
 		expect(telegram.callsTo('sendMessage')).toHaveLength(3);
 		expect(await rows(stub, 'SELECT status, pinned FROM pools WHERE message_id > 0')).toEqual([
@@ -121,16 +125,16 @@ describe('/pool', () => {
 		]);
 	});
 
-	it('commits the pool, its author playing first and both events, all dated by the message', async () => {
+	it('commits the pool, its author playing first and both events, all dated when it opened', async () => {
 		const stub = await roomKnowing([users.taras]);
 
-		await stub.handleUpdate(poolCommand('/pool dota 4 21:00'));
+		await openFromMenu(stub, { game: 'Мафія', seats: 4, at: '21:00' });
 
 		expect(
 			await rows(stub, 'SELECT game, size, author_id, opened_at, starts_at, closes_at FROM pools'),
 		).toEqual([
 			{
-				game: 'dota',
+				game: 'Мафія',
 				size: 4,
 				author_id: users.taras.id,
 				opened_at: OPENED_AT,
@@ -150,7 +154,7 @@ describe('/pool', () => {
 	it('records the card and every message under it as the pool’s', async () => {
 		const stub = await roomKnowing(EVERYONE);
 
-		await stub.handleUpdate(poolCommand('/pool CS2'));
+		await openFromMenu(stub);
 
 		const [pool] = await rows(stub, 'SELECT message_id FROM pools');
 		const recorded = await rows(stub, 'SELECT message_id FROM pool_messages ORDER BY message_id');
@@ -161,7 +165,7 @@ describe('/pool', () => {
 	it('opens a pool for now that closes three hours after it opened', async () => {
 		const stub = await roomKnowing([users.taras]);
 
-		await stub.handleUpdate(poolCommand('/pool CS2'));
+		await openFromMenu(stub);
 
 		expect(await rows(stub, 'SELECT game, size, starts_at, closes_at FROM pools')).toEqual([
 			{ game: 'CS2', size: 5, starts_at: null, closes_at: OPENED_AT + 3 * HOUR },
@@ -172,6 +176,21 @@ describe('/pool', () => {
 		]);
 	});
 
+	it('keeps the pool open without a card when the card fails to send, and tags nobody', async () => {
+		const stub = await roomKnowing(EVERYONE);
+		telegram.fail('sendMessage', { status: 400, description: 'chat not found' });
+
+		await openFromMenu(stub);
+
+		expect(await rows(stub, "SELECT message_id FROM pools WHERE status = 'open'")).toEqual([
+			{ message_id: null },
+		]);
+		expect(telegram.callsTo('sendMessage')).toHaveLength(1);
+		expect(await rows(stub, 'SELECT message_id FROM pool_messages')).toEqual([]);
+	});
+});
+
+describe('/pool', () => {
 	it('answers arguments it cannot read with the format, and opens nothing', async () => {
 		const stub = await roomKnowing([users.taras]);
 		const call = poolCommand('/pool cs2 25:00');
@@ -189,25 +208,13 @@ describe('/pool', () => {
 	});
 
 	it('does nothing for a /pool that arrives more than 10 minutes late', async () => {
-		const stub = await roomKnowing([users.taras], { clock: () => OPENED_AT + 11 * 60 * 1000 });
+		const stub = await roomKnowing([users.taras]);
+		now = OPENED_AT + 11 * 60 * 1000;
 
 		await stub.handleUpdate(poolCommand('/pool'));
 
 		expect(await rows(stub, 'SELECT id FROM pools')).toEqual([]);
 		expect(telegram.callsTo('sendMessage')).toEqual([]);
-	});
-
-	it('keeps the pool open without a card when the card fails to send, and tags nobody', async () => {
-		const stub = await roomKnowing(EVERYONE);
-		telegram.fail('sendMessage', { status: 400, description: 'chat not found' });
-
-		await stub.handleUpdate(poolCommand('/pool CS2'));
-
-		expect(await rows(stub, "SELECT message_id FROM pools WHERE status = 'open'")).toEqual([
-			{ message_id: null },
-		]);
-		expect(telegram.callsTo('sendMessage')).toHaveLength(1);
-		expect(await rows(stub, 'SELECT message_id FROM pool_messages')).toEqual([]);
 	});
 });
 
@@ -216,11 +223,11 @@ describe('/join', () => {
 		return command('/join', { from: users.oleg, date: OPENED_AT / 1000, replyTo });
 	}
 
-	/** Pool 1 (cs2), then pool 2 (dota), both opened by Тарас, with Олег known. */
+	/** Pool 1 (CS2), then pool 2 (Мафія), both opened by Тарас, with Олег known. */
 	async function twoPools(): Promise<RoomStub> {
 		const stub = await roomKnowing([users.taras, users.oleg]);
-		await stub.handleUpdate(poolCommand('/pool cs2'));
-		await stub.handleUpdate(poolCommand('/pool dota'));
+		await openFromMenu(stub);
+		await openFromMenu(stub, { game: 'Мафія' });
 		telegram.reset();
 		return stub;
 	}
@@ -292,9 +299,7 @@ describe('/join', () => {
 
 	it('does nothing for a /join that arrives more than 10 minutes late', async () => {
 		const stub = await twoPools();
-		await runInDurableObject(stub, (room) => {
-			room.clock = () => OPENED_AT + 11 * 60 * 1000;
-		});
+		now = OPENED_AT + 11 * 60 * 1000;
 
 		await stub.handleUpdate(joinCommand());
 
@@ -308,13 +313,13 @@ describe('/pools', () => {
 
 	it('lists the open pools, each with its start, its fill and a link to its card', async () => {
 		const stub = await roomKnowing([users.taras, users.oleg]);
-		await stub.handleUpdate(poolCommand('/pool cs2 21:00'));
-		await stub.handleUpdate(poolCommand('/pool dota 2'));
-		await stub.handleUpdate(poolCommand('/pool lol'));
+		await openFromMenu(stub, { at: '21:00' });
+		await openFromMenu(stub, { game: 'Мафія', seats: 2 });
+		await openFromMenu(stub);
 		await runInDurableObject(stub, (_room, state) => {
-			state.storage.sql.exec("UPDATE pools SET status = 'closed' WHERE game = 'lol'");
+			state.storage.sql.exec("UPDATE pools SET status = 'closed' WHERE id = 3");
 		});
-		const [cs2, dota] = await rows(stub, 'SELECT message_id FROM pools ORDER BY id');
+		const [cs2, mafia] = await rows(stub, 'SELECT message_id FROM pools ORDER BY id');
 		telegram.reset();
 		const call = command('/pools', { from: users.oleg, date: OPENED_AT / 1000 });
 
@@ -325,8 +330,8 @@ describe('/pools', () => {
 				chat_id: CHAT_ID,
 				text: [
 					'Відкриті пули:',
-					`• cs2 · сьогодні о 21:00 · 1/5 → <a href="https://t.me/c/${chat}/${cs2?.message_id}">картка</a>`,
-					`• dota · зараз · 1/2 → <a href="https://t.me/c/${chat}/${dota?.message_id}">картка</a>`,
+					`• CS2 · сьогодні о 21:00 · 1/5 → <a href="https://t.me/c/${chat}/${cs2?.message_id}">картка</a>`,
+					`• Мафія · зараз · 1/2 → <a href="https://t.me/c/${chat}/${mafia?.message_id}">картка</a>`,
 				].join('\n'),
 				...replyTo(call.message?.message_id),
 			},
