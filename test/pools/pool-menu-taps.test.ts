@@ -1,8 +1,9 @@
-import type { User } from 'grammy/types';
+import type { InlineKeyboardMarkup, User } from 'grammy/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { poolTaps } from '../../src/pools/pool-callbacks';
 import { pooling } from '../../src/pools/pool-handlers';
 import { poolMenu } from '../../src/pools/pool-menu-taps';
+import { completingTap } from '../helpers/pools';
 import { roomWith, rows } from '../helpers/rooms';
 import { telegram } from '../helpers/telegram';
 import { CHAT_ID, command, tap, textMessage, users } from '../helpers/updates';
@@ -55,6 +56,29 @@ describe('/pool with nothing after it', () => {
 			},
 		});
 		expect(await rows(stub, 'SELECT id FROM pools')).toEqual([]);
+	});
+});
+
+describe('the tests’ completing tap', () => {
+	/** What a step's button carries, found by its label. */
+	function buttonData(markup: unknown, label: string): string {
+		const rows = (markup as InlineKeyboardMarkup | undefined)?.inline_keyboard ?? [];
+		const button = rows.flat().find((each) => each.text === label);
+		if (!button || !('callback_data' in button)) throw new Error(`No button ${label}`);
+		return button.callback_data;
+	}
+
+	it('carries what the real menu’s last button carries', async () => {
+		const { stub, commandId } = await menuOpened();
+		let markup = telegram.callsTo('sendMessage').at(-1)?.reply_markup;
+
+		for (const label of ['CS2', '5', '🕓 Інший час', '21']) {
+			await stub.handleUpdate(menuTap(buttonData(markup, label), commandId));
+			markup = telegram.callsTo('editMessageText').at(-1)?.reply_markup;
+		}
+
+		const { update } = completingTap({ game: 'CS2', seats: 5, at: '21:00' });
+		expect(buttonData(markup, ':00')).toBe(update.callback_query?.data);
 	});
 });
 

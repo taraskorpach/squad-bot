@@ -33,6 +33,11 @@ let lastId = 0;
 const nextId = (): number => ++lastId;
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 
+/** An id no other message of the test file has, for a message a test names but never sends. */
+export function freshMessageId(): number {
+	return nextId();
+}
+
 export interface MessageOptions {
 	chatId?: number;
 	/** A whole chat, such as a basic group; it wins over `chatId`. */
