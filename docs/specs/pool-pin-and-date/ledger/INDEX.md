@@ -6,6 +6,7 @@ Warm cache for forward-propagating learnings. One row per ledger entry with its
 ## Gotchas
 
 ## Principles
+- `docs/specs/_ledger/principle-tests-open-pools-through-the-menu.md` — [general] — open a test pool with openFromMenu, on a clock the test moves
 
 ## Domain
 
