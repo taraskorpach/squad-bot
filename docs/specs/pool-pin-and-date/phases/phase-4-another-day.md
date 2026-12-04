@@ -31,11 +31,11 @@ needs: [2]
 
 ## Deliverables
 
-- [ ] Kyiv calendar (pure): the seven dates after today, a date's and an instant's weekday, a time on a date as an instant, real-date checks, across both DST changes
-- [ ] Labels: two or more days ahead reads `сб 05.12 о 21:00` on the card and in `/pools`, `на суботу, 05.12 о 21:00` in the opening message; the squad-complete and author-close messages name a later day; today's read as before
+- [ ] Kyiv calendar (pure): `kyivDay`, `calendarDay`, `daysAfter`, `weekdayOf`, `instantOn`, `daysBetween`, `dayAndMonthOf`, with `daysFrom` and `dayAndMonth` going through them; tested with `now` near midnight across both DST changes
+- [ ] Labels: two or more days ahead reads `сб 05.12 о 21:00` on the card and in `/pools`, `на суботу, 05.12 о 21:00` in the opening message; the squad-complete and author-close messages name a later day; today's read as before; `nextRelabel` relabels a card days ahead at the right midnights
 - [ ] Split `pool-menu.ts`: the menu's state and button data move to `pool-menu-data.ts`, the screens stay; tests move with them and nothing changes
-- [ ] Button data and screens (pure): 📅 Інший день beside 🕓 Інший час, the day step, the hour and minute steps for a date (`d…`), under 64 bytes; an unreal date decodes to nothing
-- [ ] Taps: a chosen day and time opens the pool at that moment in Kyiv; a moment already past toasts `Цей час уже минув — обери інший` and shows the day step afresh
+- [ ] Button data (pure): one time axis with an optional day (`d`, `dYYYYMMDD`, a date before `o`, `oHH`, `HHMM`), one literal pinning 64 bytes, every state round-tripping, an unreal date decoding to nothing
+- [ ] Screens (pure) and taps: 📅 Інший день beside 🕓 Інший час, the seven dates, a chosen day's 18:00–23:00 and its hour and minutes; `startOn` opens the pool at that Kyiv moment; a gone moment or one over seven days ahead toasts `Цей час уже минув — обери інший` and shows fresh dates; `PoolChoice.on` and the drift test through 📅
 
 ## Phase-local notes
 

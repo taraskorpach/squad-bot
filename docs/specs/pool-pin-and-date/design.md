@@ -43,7 +43,7 @@ Product decisions are Taras's, from this spec's create session on 2026-12-03, un
 | Another day in the menu | 📅 Інший день beside 🕓 Інший час → a day → an hour → minutes | A day step for every pool; tomorrow only | Taras chose it: a pool for today stays one tap |
 | How far ahead | Tomorrow and the six days after it, up to the same weekday next week | Any date | A week covers "на суботу"; any date needs a calendar of buttons (*create*) |
 | A day in the button data | The date itself | Days from today | A menu left open past midnight would move every offset by a day (*create*) |
-| A chosen moment already past | A toast, and the day step again with fresh dates | Opening it anyway; moving it a week on | As the time step does with a passed hour (`docs/specs/pool-menu/design.md`) (*create*) |
+| A chosen moment already past | A toast, `Цей час уже минув — обери інший`, and the seven dates again, fresh; a full hour from the time step gets the same toast | Opening it anyway; moving it a week on; an hour of grace as 🕓 Інший час has | A gone moment on a chosen day means the menu was left open; one toast for every passed time (council, phase 4) |
 | Labels for later days | `сб 05.12 о 21:00`, turning into `завтра` and `сьогодні` as the day comes | The date alone, `05.12 о 21:00` | The friends say "в суботу", not "п'ятого"; the date tells this Saturday from the next (*create*) |
 | `/join` | Removed: the card's buttons are the way to answer | `/join` without a reply joining the newest open pool, or the one starting soonest | "можеш видалити /join, ми не користуємось цим взагалі" (Taras, 2026-12-04, asked where it should land once pools wait for later days) |
 
@@ -112,7 +112,20 @@ means now, an older one tomorrow.
 - Tomorrow, then the six days after it, three to a row: `{пн|вт|ср|чт|пт|сб|нд} {dd.MM}`.
 - `← Назад` returns to the time step.
 
-### Day: the hour, then the minutes
+### A chosen day
+```
+🎮 Мафія · 5 місць · сб 05.12 — коли?
+[ 18:00 ] [ 19:00 ] [ 20:00 ]
+[ 21:00 ] [ 22:00 ] [ 23:00 ]
+[ 🕓 Інший час ]
+[ ← Назад ] [ ✖️ Скасувати ]
+```
+- The evening's full hours open the pool in one tap: "завтра о 21" is CS2 → 5 → 📅 Інший день →
+  Завтра → 21:00.
+- `🕓 Інший час` opens the hour grid and then the minutes for that day.
+- `← Назад` returns to the seven dates.
+
+### A chosen day: the hour, then the minutes
 ```
 🎮 Мафія · 5 місць · сб 05.12 — о котрій?
 [ 00 ] [ 01 ] [ 02 ] [ 03 ] [ 04 ] [ 05 ]
@@ -129,7 +142,7 @@ means now, an older one tomorrow.
 ```
 - The day reads `завтра` for tomorrow (`🎮 CS2 · 5 місць · завтра — о котрій?`) and `сьогодні` for
   a date that has become today in a menu left open past midnight.
-- `← Назад` from the minutes returns to the hours, and from the hours to the day step.
+- `← Назад` from the minutes returns to the hours, and from the hours to the chosen day.
 
 ### The card and the messages for a later day
 ```
@@ -157,7 +170,7 @@ means now, an older one tomorrow.
 ### Toasts (answers to menu taps)
 | Tap | Toast |
 |---|---|
-| A day and time that has passed | `Цей час уже минув — обери інший` |
+| A time that has passed: a full hour of the time step, or a day and time | `Цей час уже минув — обери інший` (it was `Ця година вже минула — обери іншу` for the hour) |
 | A day, an hour, a minute | no text |
 
 The other menu toasts stay (`docs/specs/pool-menu/design.md` → *Toasts*).

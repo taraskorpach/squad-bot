@@ -107,6 +107,51 @@ weighed is in `research/phase-3/`; nothing of it was built.
 
 ## Another day (phase 4)
 
+Shaped by the phase's council (`research/phase-4/2026-12-04-another-day-council-plan.md`).
+
+### The Kyiv calendar (`src/kyiv-time.ts`)
+
+Temporal stays inside this module; the menu and the labels get plain data:
+
+- `CalendarDay { year, month, day }`; `kyivDay(ms)` is the one bridge from an instant to a date.
+- `calendarDay(year, month, day)`: the date, or nothing when it isn't real (Temporal's
+  `overflow: 'reject'`): the button data is parsed into a value, not checked beside it.
+- `daysAfter(now, count)`: the `count` Kyiv dates after `now`'s, stepping dates, never 24 hours.
+- `weekdayOf(day)`: 1 (Monday) to 7 (Sunday).
+- `instantOn(day, time)`: `time` on that Kyiv date, by Temporal's compatible rule, as
+  `occurrencesAround` does.
+- `daysBetween(from, to)` and `dayAndMonthOf(day)` work on dates; `daysFrom(now, ms)` and
+  `dayAndMonth(ms)` keep their signatures for their callers (the cards and the баян) and go through
+  `kyivDay` to them, so one rule counts days and one formats them.
+
+Tests put `now` near midnight across each DST change
+(`docs/specs/_ledger/principle-test-zone-windows-across-the-change.md`): the dates after 23:30 on
+30.03.2030 and after 00:30 on 26.10.2030 are seven, none skipped or doubled; at 01:30 Kyiv, while
+UTC still says the day before, tomorrow is Kyiv's. `calendarDay` refuses 30.02.2030, 29.02.2031
+and a 13th month, and takes 29.02.2032.
+
+### Labels
+
+- `texts.weekdays`: `short` (`пн`…`нд`) for the card and the day buttons, and `on` (`понеділок`,
+  `вівторок`, `середу`, `четвер`, `п'ятницю`, `суботу`, `неділю`) for the opening message.
+- `startLabel(startsAt, now)` (`pool-format.ts`): two or more days ahead reads
+  `{weekday} {dd.MM} о {HH:MM}`; the other cases are unchanged. `/pools` follows from it. From
+  Friday 23:30, a start on Sunday at 00:30 reads `нд …`, not `завтра`.
+- `openingWhen` (`pool-messages.ts`): two or more days ahead reads `на {weekday on}, {dd.MM} о
+  {HH:MM}`, replacing `openingOnDate`.
+- `squadCompleteText`: a start on a later day than `now` reads ` Старт {startLabel}.`; today's stays
+  ` Старт о {HH:MM}.`.
+- `closedByAuthorText` takes `now`: a start on a later day reads `({startLabel})`, today's or an
+  earlier one `({HH:MM})`. `showClose` passes the room's clock.
+
+### The relabel looks ahead
+
+`relabelsAtMidnight` only asked about the next midnight, so a card five days ahead put the alarm on
+its start and slept through `завтра` and `сьогодні` in a quiet chat. `nextRelabel(pool, now)`
+(`pool-timers.ts`) gives the first midnight after `now`, before the pool closes, at which
+`startLabel` changes; `nextDue` takes it. A test through the alarm moves the room's clock across
+each midnight of a pool five days ahead.
+
 ### The menu's module splits first
 
 `src/pools/pool-menu.ts` (235 lines) would cross 250 with this phase. Before anything new,
@@ -115,53 +160,38 @@ weighed is in `research/phase-3/`; nothing of it was built.
 `encodeCancel`, `decodeMenu` and their codes) and `SEAT_ROWS`, the sizes the menu offers;
 `pool-menu.ts` keeps the screens (`menuScreen`, `gameOf`). One green commit, tests moved with it.
 
-### The Kyiv calendar (`src/kyiv-time.ts`)
+### Button data: one time axis
 
-Temporal stays inside this module; the menu and the labels get plain data:
+🕓 Інший час's steps take an optional day instead of a second copy of them:
 
-- `CalendarDay { year, month, day }`.
-- `daysAfter(now, count)`: the `count` Kyiv dates after `now`'s.
-- The weekday, 1 (Monday) to 7 (Sunday), of a `CalendarDay` and of an instant.
-- `instantOn(day, time)`: `time` on that Kyiv date, by Temporal's compatible rule, as
-  `occurrencesAround` already does.
-- Whether a year, month and day name a real date, for decoding button data.
+| `MenuTime` | Code | Step |
+|---|---|---|
+| `{ kind: 'days' }` | `d` | the seven dates |
+| `{ kind: 'day', day }` | `dYYYYMMDD` | that day: 18:00–23:00, and 🕓 Інший час |
+| `{ kind: 'other', day? }` | `[dYYYYMMDD]o` | the hour grid |
+| `{ kind: 'other-hour', hour, day? }` | `[dYYYYMMDD]oHH` | the minutes |
+| `{ kind: 'at', time, day? }` | `[dYYYYMMDD]HHMM` | complete: opens the pool |
 
-Tests put a listed day across each DST change (`docs/specs/_ledger/principle-test-zone-windows-across-the-change.md`):
-summer time starts 31.03.2030 and ends 27.10.2030.
+`timeCode` writes the date prefix once and `timeOf` strips it once; the date parses through
+`calendarDay`, and an unreal one decodes to nothing. The longest data,
+`m:9092183208:1:10:d203011212130`, is 31 bytes against Telegram's 64; one test pins that literal,
+and every other state round-trips. The screens read `day` for their header and their `← Назад`.
 
-### Button data
+### Taps: one rule
 
-The time field gains:
+`startOn(day, time, now): number | 'passed'` (`pool-rules.ts`) is the moment of `time` on `day`,
+or `passed` when it is at or before `now` or `day` is more than seven days after today. A full hour
+from the time step is `startOn(today, …)`; `startOfFullHour` goes. 🕓 Інший час without a day
+keeps `startOfTime`'s hour of grace; with a day it has none, since a gone moment means the menu
+was left open. `passed` answers one toast, `texts.pool.menu.timePassed`: `Цей час уже минув — обери
+інший` (it replaces `hourPassed`), then shows the time step for a full hour and the seven dates,
+fresh, for a day.
 
-| Code | Meaning |
-|---|---|
-| `d` | the day step |
-| `dYYYYMMDD` | the hour step on that date |
-| `dYYYYMMDDhHH` | the minute step for that hour |
-| `dYYYYMMDDHHMM` | a chosen day and time: opens the pool |
+### Tests
 
-`MenuTime` gains `day`, `day-hour`, `day-minute` and `on`, which completes the menu. The longest
-data, `m:9092183208:c:10:d202612052130`, is 31 bytes against Telegram's 64. A date that isn't real
-(`d20261332`) decodes to nothing, like any other foreign data.
+`PoolChoice.on` (`'2030-11-21'`) opens a pool on a date through the helper, and the drift test
+walks 📅 Інший день → a date → 21:00 too.
 
-### Taps
-
-`startOfChoice` gives `instantOn(date, time)` for `on`. A moment at or before the room's clock
-answers `Цей час уже минув — обери інший` and shows the day step again with fresh dates.
-
-### Labels
-
-- `texts.weekdays`: `short` (`пн`…`нд`) for the card and the day buttons, and `on` (`понеділок`,
-  `вівторок`, `середу`, `четвер`, `п'ятницю`, `суботу`, `неділю`) for the opening message.
-- `startLabel(startsAt, now)` (`pool-format.ts`): two or more days ahead reads
-  `{weekday} {dd.MM} о {HH:MM}`; the other cases are unchanged. `/pools` and the midnight relabel
-  follow from it.
-- `openingWhen` (`pool-messages.ts`): two or more days ahead reads `на {weekday on}, {dd.MM} о
-  {HH:MM}`, replacing `openingOnDate`.
-- `squadCompleteText`: a start on a later day than `now` reads ` Старт {startLabel}.`; today's stays
-  ` Старт о {HH:MM}.`.
-- `closedByAuthorText` takes `now`: a start on a later day reads `({startLabel})`, today's or an
-  earlier one `({HH:MM})`. `showClose` passes the room's clock.
 
 ## Files
 
