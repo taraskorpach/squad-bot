@@ -36,7 +36,7 @@ The council reshaped this phase (`research/phase-2/2026-12-03-menu-only-council-
 ## Deliverables
 
 - [x] Tests open pools through the menu (`openFromMenu`, `completingTap`, a drift test against the real menu), one file per commit, each asserting what it asserted before; the suite passes unchanged in `src/`
-- [ ] `/pool` replies with the menu and reads nothing after it; `parsePoolArgs`, `argsErrorText` and the typed form's error texts go; `startOfTime` and `startOfFullHour` live in `pool-rules.ts`; `POOL_SIZES` goes; the grep finds nothing
+- [x] `/pool` replies with the menu and reads nothing after it; `parsePoolArgs`, `argsErrorText` and the typed form's error texts go; `startOfTime` and `startOfFullHour` live in `pool-rules.ts`; `POOL_SIZES` goes; the grep finds nothing
 - [ ] The game step reads `🎮 Новий пул — у що граємо?`, the command menu `Відкрити пул`; mvp's and pool-menu's design.md and the README say `/pool` opens the menu
 
 ## Phase-local notes
