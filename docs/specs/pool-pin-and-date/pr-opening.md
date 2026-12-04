@@ -9,6 +9,8 @@ migration 7 on the live object. The command menu's `/pool` line changes only
 when Taras runs `npm run telegram:configure -- --env .prod.vars webhook
 https://squad-bot.taraskorpach03.workers.dev` after the deploy.
 
+PR #10 · taraskorpach/pin-polls-future-date
+
 ## Pre-PR checks
 
 Scoped to the one Worker. Tick each before opening the PR, never straight to `main`.
