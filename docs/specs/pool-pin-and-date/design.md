@@ -38,7 +38,7 @@ Product decisions are Taras's, from this spec's create session on 2026-12-03, un
 | What gets unpinned | The pool's own card, named by its id | Unpinning without an id; unpinning everything | Without an id Telegram unpins the newest pin, which may be a person's (Bot API, `unpinChatMessage`) |
 | A refused pin | Logged, not retried | Retrying it through the alarm | A missed pin leaves the chat as it is today (*create*) |
 | A refused unpin | The alarm tries again after 1, 2 and 4 minutes, then gives up | Logging it once | A closed card left pinned is the very thing this feature removes; the pool remembers its card is pinned, and the alarm takes it down, as it already posts a card that didn't go out (council, phase 1) |
-| Opening a pool | The menu only: `/pool`, with anything after it or not, opens the menu | Keeping the typed `/pool гра розмір час` | "забрати cli /pool… залишити тільки варіацію з меню інтерактивним" |
+| Opening a pool | The menu only: `/pool` opens the menu, and nothing after it is read | Keeping the typed `/pool гра розмір час`; a line telling a typed `/pool` that pools open with buttons now | "забрати cli /pool… залишити тільки варіацію з меню інтерактивним"; "ніхто не пише /pool cs2 5 21:00… просто має бути тільки /pool" |
 | Other games | ✏️ Інша гра: the author writes the name in reply to the menu | Only CS2 and Мафія; a longer fixed list of buttons | Taras chose it: any game the friends pick up later works without a deploy |
 | A game's name | Any text: one line, 1–32 characters, spaces allowed | One word, as the typed form had | One word existed only because `/pool dota 2` couldn't tell the 2 from a size (*create*) |
 | Where a typed name waits | A row keyed by the menu's message, from ✏️ until the pool opens or the menu goes | In the button data | A Cyrillic name of 32 characters is 64 bytes, all Telegram allows in a button's data (*create*) |
@@ -92,12 +92,7 @@ All copy below is final. `{…}` marks values. Mockups are taken on Thursday 03.
 [ ✏️ Інша гра ]
 [ ✖️ Скасувати ]
 ```
-The line `Іншу гру відкривай командою: /pool назва 5 21:00` goes with the typed form. A `/pool`
-with anything after it, `/pool cs2 5 21:00` from habit, gets the same menu with one line above it:
-```
-Пул тепер відкривається лише кнопками 👇
-🎮 Новий пул — у що граємо?
-```
+The line `Іншу гру відкривай командою: /pool назва 5 21:00` goes with the typed form.
 
 ### Name
 ```
@@ -208,8 +203,7 @@ The other commands keep their lines (`docs/specs/mvp/design.md` → *Command men
   eight days. Its opening tags everyone that day; the start ping comes on the day.
 - **`/join` without a reply** joins the newest open pool, which may be one for a later day. A
   reply to the card joins that pool.
-- **`/pool cs2 5 21:00`** opens the menu under `Пул тепер відкривається лише кнопками 👇`; the
-  text after `/pool` isn't read.
+- **Text after `/pool`** isn't read: `/pool cs2 5 21:00` gets the same menu as `/pool`.
 - **The name** counts only from the menu's author, as a reply to that menu. Someone else's reply
   is just a message. A reply starting with `/` isn't a name. Several lines become one, with the
   spaces between words collapsed. `<` and `&` show as typed.

@@ -60,10 +60,9 @@ messages in the chat' })` gives a refusal. Tests run the unpin with `runDurableO
 
 Shaped by the phase's council (`research/phase-2/2026-12-03-menu-only-council-plan.md`).
 
-- **`/pool`** (`src/pools/pool-handlers.ts`) replies with `menuScreen(menuFor(author), clock)`
-  whatever follows it. With text after it, the menu's text gets a first line,
-  `texts.pool.menu.buttonsOnly`: `Пул тепер відкривається лише кнопками 👇`. The text itself is
-  never read. The parse branch and its error reply go.
+- **`/pool`** (`src/pools/pool-handlers.ts`) replies with `menuScreen(menuFor(author), clock)`;
+  `ctx.match` is never read. The parse branch and its error reply go. (The council's line for a
+  typed `/pool` was dropped on Taras's word: nobody types one.)
 - **`src/pools/pool-args.ts` goes.** `parsePoolArgs` and its types go with it. The two time rules
   move to `src/pools/pool-rules.ts`, beside `closingTime`, named for what they do:
   `startOfTime(time, now)` (was `startOf`: under an hour past means now, older means tomorrow) and
