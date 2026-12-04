@@ -106,11 +106,11 @@ export const texts = {
 			closedByYou: 'Пул закрито',
 			closeNotAuthor: 'Закрити може лише автор',
 		},
-		/** The menu a bare /pool opens: the game, the seats, then the time, all with buttons. */
+		/** The menu /pool opens: the game, the seats, then the time, all with buttons. */
 		menu: {
-			/** The games on buttons, in order; any other opens by command. */
+			/** The games on buttons, in order. */
 			games: ['CS2', 'Мафія'],
-			pickGame: '🎮 Новий пул — у що граємо?\nІншу гру відкривай командою: /pool назва 5 21:00',
+			pickGame: '🎮 Новий пул — у що граємо?',
 			pickSeats: (game: string): string => `🎮 ${game} — скільки місць?`,
 			pickTime: (game: string, seats: string): string => `🎮 ${game} · ${seats} — коли?`,
 			pickHour: (game: string, seats: string): string => `🎮 ${game} · ${seats} — о котрій?`,
@@ -130,10 +130,6 @@ export const texts = {
 		replies: {
 			noOpenPool: 'Зараз немає відкритих пулів. Відкрий: /pool',
 			closedPool: 'Цей пул уже закрито.',
-			badSize: 'Розмір пулу — від 2 до 10. Час пиши як 21:00.',
-			badTime: (token: string): string => `Не зрозумів «${token}». Час пиши як 21:00 або 21.00.`,
-			badToken: (token: string): string =>
-				`Не зрозумів «${token}». Формат: /pool [гра] [розмір] [час], напр. /pool cs2 5 21:00.`,
 			openPools: 'Відкриті пули:',
 			openPool: (game: string, when: string, fill: string): string =>
 				`• ${game} · ${when} · ${fill}`,

@@ -20,7 +20,7 @@ beforeEach(() => {
 	return () => quiet.mockRestore();
 });
 
-/** A room that knows Тарас and Олег, where Тарас has just sent /pool with nothing after it. */
+/** A room that knows Тарас and Олег, where Тарас has just sent /pool. */
 async function menuOpened(clock = NOW) {
 	const stub = await roomWith([pooling, poolMenu, poolTaps], { clock: () => clock });
 	for (const person of [taras, oleg]) {
@@ -43,13 +43,13 @@ function edits(): unknown[] {
 	return telegram.callsTo('editMessageText').map((payload) => payload.text);
 }
 
-describe('/pool with nothing after it', () => {
+describe('/pool', () => {
 	it('replies with the menu and opens nothing yet', async () => {
 		const { stub, commandId } = await menuOpened();
 
 		expect(telegram.callsTo('sendMessage').at(-1)).toMatchObject({
 			chat_id: CHAT_ID,
-			text: '🎮 Новий пул — у що граємо?\nІншу гру відкривай командою: /pool назва 5 21:00',
+			text: '🎮 Новий пул — у що граємо?',
 			reply_parameters: { message_id: commandId },
 			reply_markup: {
 				inline_keyboard: [[{ text: 'CS2' }, { text: 'Мафія' }], [{ text: '✖️ Скасувати' }]],

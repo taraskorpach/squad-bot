@@ -1,10 +1,8 @@
 import { Composer, type Filter } from 'grammy';
 import { attempt } from '../chat/attempt';
 import type { BotContext } from '../context';
-import { occurrencesAround } from '../kyiv-time';
 import { texts } from '../texts';
 import { openPool } from './pool-actions';
-import { startOf } from './pool-args';
 import {
 	type CompleteMenu,
 	decodeMenu,
@@ -13,6 +11,7 @@ import {
 	type MenuState,
 	menuScreen,
 } from './pool-menu';
+import { startOfFullHour, startOfTime } from './pool-rules';
 
 type TapContext = Filter<BotContext, 'callback_query:data'>;
 
@@ -52,7 +51,7 @@ poolMenu.on('callback_query:data', async (ctx, next) => {
 });
 
 /**
- * The pool, opened as a typed /pool opens it: its card replies to the /pool the menu answers. Then
+ * The pool, opened with the menu's choices: its card replies to the /pool the menu answers. Then
  * the menu goes, or, past the age Telegram lets a bot delete, says the pool opened.
  */
 async function openFromMenu(
@@ -77,17 +76,15 @@ async function openFromMenu(
 	await attempt('pools: closing a used menu', () => ctx.editMessageText(texts.pool.menu.opened));
 }
 
-/** Now is none; a full hour is today's, unless it has passed; another time follows /pool's rule. */
+/** Now is none; a full hour is today's, unless it has passed; another time is now or ahead. */
 function startOfChoice({ time }: CompleteMenu, now: number): number | undefined | 'passed' {
 	switch (time.kind) {
 		case 'now':
 			return undefined;
-		case 'hour': {
-			const at = occurrencesAround({ hour: time.hour, minute: 0 }, now).today;
-			return at > now ? at : 'passed';
-		}
+		case 'hour':
+			return startOfFullHour(time.hour, now);
 		case 'at':
-			return startOf(time.time, now);
+			return startOfTime(time.time, now);
 	}
 }
 

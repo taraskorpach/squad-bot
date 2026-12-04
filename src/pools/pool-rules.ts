@@ -1,4 +1,6 @@
-// Who plays, who waits and who passed, decided without storage or Telegram: the actions apply it.
+// Who plays, who waits and who passed, and when a pool starts and ends, decided without storage or
+// Telegram: the actions apply it.
+import { occurrencesAround, type WallTime } from '../kyiv-time';
 
 /** Граю, Пас, or 🤷 ±: a maybe, which holds no seat. */
 export type Choice = 'play' | 'pass' | 'maybe';
@@ -59,9 +61,29 @@ export interface Seats {
 
 /** A pool closes by itself this long after its start, or after it opened for a pool now. */
 const LIFETIME_MS = 3 * 60 * 60 * 1000;
+/** A time picked this soon after it passed means now. */
+const NOW_WINDOW_MS = 60 * 60 * 1000;
 
 export function closingTime(openedAt: number, startsAt: number | undefined): number {
 	return (startsAt ?? openedAt) + LIFETIME_MS;
+}
+
+/**
+ * When a pool for `time` starts, picked at `now`: a time that passed under an hour ago means now
+ * (undefined), 23:45 picked at 00:10; otherwise its next occurrence, 21:00 picked at 22:30 being
+ * tomorrow's.
+ */
+export function startOfTime(time: WallTime, now: number): number | undefined {
+	const { yesterday, today, tomorrow } = occurrencesAround(time, now);
+	const latestPast = today <= now ? today : yesterday;
+	if (now - latestPast < NOW_WINDOW_MS) return undefined;
+	return today > now ? today : tomorrow;
+}
+
+/** Today's full hour, or `passed` once the clock has reached it. */
+export function startOfFullHour(hour: number, now: number): number | 'passed' {
+	const start = occurrencesAround({ hour, minute: 0 }, now).today;
+	return start > now ? start : 'passed';
 }
 
 /**

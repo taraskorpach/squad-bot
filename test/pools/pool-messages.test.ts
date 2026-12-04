@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	argsErrorText,
 	closedByAuthorText,
 	drawRefusalToast,
 	drawText,
@@ -139,22 +138,6 @@ describe('movedUpText', () => {
 
 // Kyiv is two hours ahead of UTC in winter.
 const kyiv = (day: number, hour: number, minute = 0) => Date.UTC(2026, 10, day, hour - 2, minute);
-
-describe('argsErrorText', () => {
-	it.each([
-		[{ kind: 'size' } as const, 'Розмір пулу — від 2 до 10. Час пиши як 21:00.'],
-		[
-			{ kind: 'time', token: '25:00' } as const,
-			'Не зрозумів «25:00». Час пиши як 21:00 або 21.00.',
-		],
-		[
-			{ kind: 'token', token: '<b>' } as const,
-			'Не зрозумів «&lt;b&gt;». Формат: /pool [гра] [розмір] [час], напр. /pool cs2 5 21:00.',
-		],
-	])('answers %o with its reply, the token escaped', (error, reply) => {
-		expect(argsErrorText(error)).toBe(reply);
-	});
-});
 
 describe('openingWhen', () => {
 	it.each([

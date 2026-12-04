@@ -191,17 +191,17 @@ describe('opening a pool', () => {
 });
 
 describe('/pool', () => {
-	it('answers arguments it cannot read with the format, and opens nothing', async () => {
+	it('replies with the menu whatever follows it, and opens nothing', async () => {
 		const stub = await roomKnowing([users.taras]);
-		const call = poolCommand('/pool cs2 25:00');
+		const call = poolCommand('/pool cs2 5 21:00');
 
 		await stub.handleUpdate(call);
 
-		expect(telegram.callsTo('sendMessage')).toEqual([
+		expect(telegram.callsTo('sendMessage')).toMatchObject([
 			{
 				chat_id: CHAT_ID,
-				text: 'Не зрозумів «25:00». Час пиши як 21:00 або 21.00.',
-				...replyTo(call.message?.message_id),
+				text: '🎮 Новий пул — у що граємо?',
+				reply_parameters: { message_id: call.message?.message_id },
 			},
 		]);
 		expect(await rows(stub, 'SELECT id FROM pools')).toEqual([]);

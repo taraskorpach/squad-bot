@@ -3,7 +3,6 @@ import { clockTime, dayAndMonth, daysFrom } from '../kyiv-time';
 import { chunk, escapeHtml } from '../members/mentions';
 import { messageLink } from '../telegram';
 import { texts } from '../texts';
-import type { PoolArgsError } from './pool-args';
 import { startLabel } from './pool-format';
 import type { DrawRefusal, Placement } from './pool-rules';
 import type { Pool } from './pool-store';
@@ -51,18 +50,6 @@ export function squadCompleteText(
 
 export function movedUpText(mention: string, game: string): string {
 	return texts.pool.messages.movedUp(mention, escapeHtml(game));
-}
-
-export function argsErrorText(error: PoolArgsError): string {
-	const { replies } = texts.pool;
-	switch (error.kind) {
-		case 'size':
-			return replies.badSize;
-		case 'time':
-			return replies.badTime(escapeHtml(error.token));
-		case 'token':
-			return replies.badToken(escapeHtml(error.token));
-	}
 }
 
 /** When a new pool starts, as its opening message says it: against when it opened. */

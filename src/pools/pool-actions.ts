@@ -22,10 +22,10 @@ export interface PoolRequest {
 	/** None for a pool without a seat limit. */
 	size?: number;
 	authorId: number;
-	/** When the author sent /pool: the pool and its events are dated by it. */
+	/** When the menu opened the pool: the pool and its events are dated by it. */
 	openedAt: number;
 	startsAt?: number;
-	/** The /pool message, which the card replies to. */
+	/** The /pool message the menu answers, which the card replies to. */
 	commandId: number;
 }
 

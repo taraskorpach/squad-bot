@@ -7,6 +7,8 @@ import {
 	drawRefusal,
 	joinTarget,
 	lineupOf,
+	startOfFullHour,
+	startOfTime,
 } from '../../src/pools/pool-rules';
 
 describe('draw', () => {
@@ -87,6 +89,56 @@ describe('closingTime', () => {
 	it('is three hours after the start, or after the opening for a pool now', () => {
 		expect(closingTime(1_000, 5 * HOUR)).toBe(8 * HOUR);
 		expect(closingTime(1_000, undefined)).toBe(1_000 + 3 * HOUR);
+	});
+});
+
+describe('startOfTime', () => {
+	// Kyiv is two hours ahead of UTC in winter.
+	const kyiv = (day: number, hour: number, minute = 0) => Date.UTC(2026, 10, day, hour - 2, minute);
+
+	it.each([
+		['later today', { hour: 21, minute: 0 }, kyiv(16, 20), kyiv(16, 21)],
+		[
+			'tomorrow once today’s has passed by an hour or more',
+			{ hour: 21, minute: 0 },
+			kyiv(16, 22, 30),
+			kyiv(17, 21),
+		],
+		['tomorrow, for an early time picked late', { hour: 1, minute: 0 }, kyiv(16, 23), kyiv(17, 1)],
+		['tomorrow, exactly an hour after', { hour: 20, minute: 0 }, kyiv(16, 21), kyiv(17, 20)],
+	])('starts %s', (_case, time, now, start) => {
+		expect(startOfTime(time, now)).toBe(start);
+	});
+
+	it.each([
+		['minutes after the time', { hour: 21, minute: 0 }, kyiv(16, 21, 5)],
+		['at the time itself', { hour: 21, minute: 0 }, kyiv(16, 21)],
+		['just after midnight, for a time late yesterday', { hour: 23, minute: 45 }, kyiv(17, 0, 10)],
+	])('is now %s: under an hour past means now', (_case, time, now) => {
+		expect(startOfTime(time, now)).toBeUndefined();
+	});
+
+	it('starts 03:30 at 04:30 on the spring-forward night', () => {
+		const now = Date.UTC(2026, 2, 29, 0); // 02:00 in Kyiv
+		expect(startOfTime({ hour: 3, minute: 30 }, now)).toBe(Date.UTC(2026, 2, 29, 1, 30));
+	});
+
+	it('starts 03:30 at the first of the two on the autumn night', () => {
+		const now = Date.UTC(2026, 9, 24, 23); // 02:00 in Kyiv, summer time
+		expect(startOfTime({ hour: 3, minute: 30 }, now)).toBe(Date.UTC(2026, 9, 25, 0, 30));
+	});
+});
+
+describe('startOfFullHour', () => {
+	const kyiv = (hour: number, minute = 0) => Date.UTC(2026, 10, 16, hour - 2, minute);
+
+	it('is today’s full hour while it is ahead', () => {
+		expect(startOfFullHour(21, kyiv(18, 40))).toBe(kyiv(21));
+	});
+
+	it('has passed once the clock reaches it', () => {
+		expect(startOfFullHour(19, kyiv(20, 10))).toBe('passed');
+		expect(startOfFullHour(21, kyiv(21))).toBe('passed');
 	});
 });
 

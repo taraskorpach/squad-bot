@@ -1,9 +1,8 @@
-// The menu a bare /pool opens, pure: what its buttons carry and what each step shows. Nothing is
-// stored: every button carries the choices made so far, and the step is read off them.
+// The menu /pool opens, pure: what its buttons carry and what each step shows. Nothing is stored:
+// every button carries the choices made so far, and the step is read off them.
 import type { InlineKeyboardButton, InlineKeyboardMarkup } from 'grammy/types';
 import { upcomingHours, type WallTime } from '../kyiv-time';
 import { texts } from '../texts';
-import { POOL_SIZES } from './pool-args';
 
 /** A size, or no seat limit. */
 export type MenuSeats = number | 'no-limit';
@@ -59,7 +58,7 @@ const HOUR_ROWS = [0, 6, 12, 18].map((from) => Array.from({ length: 6 }, (_, i) 
 const MINUTE_ROWS = [0, 30].map((from) => Array.from({ length: 6 }, (_, i) => from + i * 5));
 const HOURS_PER_ROW = 3;
 
-/** The menu a bare /pool posts: the game step. */
+/** The menu /pool posts: the game step. */
 export function menuFor(author: number): MenuState {
 	return { author, time: UNSET_TIME };
 }
@@ -181,12 +180,12 @@ function seatsCode(seats: MenuSeats | undefined): string {
 	return seats === 'no-limit' ? NO_LIMIT : String(seats);
 }
 
-/** Unset, a size or no limit; `null` for a size the pools don't take. */
+/** Unset, a size or no limit; `null` for a size no seat button offers. */
 function seatsOf(code: string): MenuSeats | undefined | null {
 	if (code === UNSET) return undefined;
 	if (code === NO_LIMIT) return 'no-limit';
 	const size = Number(code);
-	return size >= POOL_SIZES.min && size <= POOL_SIZES.max ? size : null;
+	return SEAT_ROWS.flat().includes(size) ? size : null;
 }
 
 function timeCode(time: MenuTime): string {

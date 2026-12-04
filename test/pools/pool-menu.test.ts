@@ -95,9 +95,7 @@ describe('the menu’s button data', () => {
 
 describe('menuScreen', () => {
 	it('asks for the game first', () => {
-		expect(menuScreen(atGame, NOW).text).toBe(
-			'🎮 Новий пул — у що граємо?\nІншу гру відкривай командою: /pool назва 5 21:00',
-		);
+		expect(menuScreen(atGame, NOW).text).toBe('🎮 Новий пул — у що граємо?');
 		expect(labels(atGame)).toEqual([['CS2', 'Мафія'], ['✖️ Скасувати']]);
 		expect(dataOf(atGame, 'Мафія')).toBe(`m:${AUTHOR}:1:-:-`);
 		expect(dataOf(atGame, '✖️ Скасувати')).toBe(`m:${AUTHOR}:x`);
