@@ -30,7 +30,7 @@ Product decisions come from Taras (in `seed.md`, or in this spec's create sessio
 | Answering a pool | One live card with ✅ Граю / ❌ Пас, edited in place; `/join` as a typed fallback until 2026-12-04, when it was removed as unused (`docs/specs/pool-pin-and-date/`) | Commands only | Every answer would be a new message, and the list would show only on request (seed) |
 | Who hasn't answered | The card lists them; 🔔 pings only them | Pinging everyone again | Pinging people who already answered is noise (seed) |
 | Answer kinds | Граю, Пас, and "hasn't answered" | Adding "Пізніше"; join-only | Пізніше takes no slot and blurs the list; join-only can't tell a no from silence (seed) |
-| Overflow | A bench in join order; when a player drops out, the first on the bench moves up and is pinged; a one-time 🎲 draw instead | Queue only; an automatic draw at the start time; rotation by who sat out last | Taras asked for both "by time" and "random"; a one-time draw can't be re-rolled until someone gets in (seed) |
+| Overflow | A bench in join order; when a player drops out, the first on the bench moves up and is pinged; a 🎲 draw instead, as often as any player likes while someone sits on the bench | Queue only; an automatic draw at the start time; rotation by who sat out last; a one-time draw | Taras asked for both "by time" and "random". The draw was one-time at first, so it couldn't be re-rolled until someone got in (seed); since 2026-12-17 it can be drawn again, since one who joins the bench after a draw had no chance in it (Taras: «Скільки завгодно») |
 | Several pools | Each pool its own card; `/pools` lists them | One pool per chat | Two games can be gathered on one evening (seed) |
 | `/pool` grammar | None since 2026-12-03: `/pool` opens the menu and reads nothing after it (`docs/specs/pool-pin-and-date/`) | The typed form the mvp shipped: a one-word game first, then a size 2–10 and a time in any order | Nobody typed it; the menu builds every pool (Taras: "ніхто не пише /pool cs2 5 21:00") |
 | A start time already past | Under an hour past means now; older means tomorrow; the card says which | Always tomorrow; an error | 21:00 picked in 🕓 Інший час at 21:05 means now; 01:00 picked at 23:00 means tonight |
@@ -99,7 +99,7 @@ isn't counted, judged by when each was sent (Taras, 2026-11-17).
    │ a player passes → first on the bench moves  │
    │   up and is pinged                           │
    │ 🔔 pings only those who haven't answered    │
-   │ 🎲 once, only when players exceed seats     │
+   │ 🎲 whenever players exceed seats            │
    └──────────────────────┬──────────────────────┘
    players reach the size for the first time → "squad complete" posted once
    start time reached (if one was given)     → players tagged once
@@ -172,7 +172,7 @@ The ⚠️ line appears when the bot isn't an admin at the moment the welcome is
 [ ✅ Граю ] [ ❌ Пас ]
 [ 🎲 Жереб ] [ ✖️ Закрити ]
 ```
-- 🎲 Жереб shows only while players exceed seats and the draw hasn't happened.
+- 🎲 Жереб shows while players exceed seats, after a draw too.
 - 🔔 Нагадати shows only while someone hasn't answered.
 - After the draw the card adds `🎲 Склад визначено жеребом` under the author line.
 
@@ -252,7 +252,6 @@ A repeat within 30 s of the last tagging gets a 👌 reaction instead.
 | 🔔 when everyone has answered (an outdated keyboard) | `Усі вже відповіли` |
 | 🎲 | `Жереб кинуто 🎲` |
 | 🎲 by someone not playing | `Жереб кидають ті, хто в пулі` |
-| 🎲 after it was used | `Жереб уже кинули` |
 | 🎲 with nobody on the bench (an outdated keyboard) | `Лава порожня — жереб не потрібен` |
 | ✖️ by the author | `Пул закрито` |
 | ✖️ by anyone else | `Закрити може лише автор` |
@@ -286,8 +285,10 @@ A repeat within 30 s of the last tagging gets a 👌 reaction instead.
   inflate the boards. `/all` and `/domikpisik` count every call. A shared post counts once per
   post and person (`docs/specs/reels-stats/`).
 - **The draw.** Only someone who said Граю in that pool can press 🎲. It picks the squad at random
-  from everyone who said Граю, the rest go to the bench in join order, and the button disappears.
-  Later drop-outs are replaced from the bench as usual; later joins go to the end of the bench.
+  from everyone who said Граю, and the rest go to the bench in join order. Later drop-outs are
+  replaced from the bench as usual; later joins go to the end of the bench. The button stays while
+  someone sits on the bench, and any player may draw again, as often as they like: a new draw picks
+  from everyone playing then, latecomers included (since 2026-12-17).
 - **🔔** tags at most once per 30 s per pool (like `/all`) and disappears when everyone has
   answered. A tap on a button the card no longer shows (🎲, 🔔) gets its toast and re-renders the card.
 - **"Squad complete"** is posted once. Refilling after a drop-out is silent apart from the

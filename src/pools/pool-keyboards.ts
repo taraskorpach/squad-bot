@@ -22,12 +22,12 @@ export function decodePoolAction(data: string): { poolId: number; action: PoolAc
 }
 
 /**
- * An open card's buttons: Граю and Пас, then 🎲 while plays exceed the seats and the draw is
- * unused, 🔔 while someone hasn't answered, and ✖️, which only the author's press closes.
+ * An open card's buttons: Граю and Пас, then 🎲 while plays exceed the seats, even after a draw,
+ * 🔔 while someone hasn't answered, and ✖️, which only the author's press closes.
  * A closed card has none.
  */
 export function poolKeyboard(
-	pool: Pick<Pool, 'id' | 'drawn'>,
+	pool: Pick<Pool, 'id'>,
 	lineup: Pick<Lineup, 'bench' | 'unanswered'>,
 ): InlineKeyboardMarkup {
 	const { card } = texts.pool;
@@ -36,7 +36,7 @@ export function poolKeyboard(
 		callback_data: encodePoolAction(pool.id, action),
 	});
 	const extras = [
-		...(lineup.bench.length > 0 && !pool.drawn ? [button(card.drawButton, 'draw')] : []),
+		...(lineup.bench.length > 0 ? [button(card.drawButton, 'draw')] : []),
 		...(lineup.unanswered.length > 0 ? [button(card.pingButton, 'ping')] : []),
 		button(card.closeButton, 'close'),
 	];

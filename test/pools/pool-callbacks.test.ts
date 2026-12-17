@@ -272,7 +272,7 @@ describe('🎲', () => {
 		]);
 	});
 
-	it('is drawn once, by a player only', async () => {
+	it('is drawn by a player only, as often as they like', async () => {
 		const card = await overfull();
 
 		await card.stub.handleUpdate(tapOn(card, 'draw', ihor));
@@ -282,7 +282,32 @@ describe('🎲', () => {
 		expect(toasts()).toEqual([
 			'Жереб кидають ті, хто в пулі',
 			'Жереб кинуто 🎲',
-			'Жереб уже кинули',
+			'Жереб кинуто 🎲',
+		]);
+	});
+
+	it('keeps 🎲 after a draw, so one who joins the bench later is drawn with everyone', async () => {
+		const card = await overfull();
+		await card.stub.handleUpdate(tapOn(card, 'draw', oleg));
+		const [drawn] = telegram.callsTo('editMessageText');
+		expect(JSON.stringify(drawn?.reply_markup)).toContain('🎲 Жереб');
+		await card.stub.handleUpdate(tapOn(card, 'in', ihor));
+		telegram.reset();
+
+		await card.stub.handleUpdate(tapOn(card, 'draw', taras));
+
+		expect(await answersIn(card.stub)).toEqual([
+			{ user_id: taras.id, choice: 'play', rank: 1 },
+			{ user_id: ihor.id, choice: 'play', rank: 2 },
+			{ user_id: oleg.id, choice: 'play', rank: 3 },
+			{ user_id: andriy.id, choice: 'play', rank: 4 },
+		]);
+		expect(telegram.callsTo('sendMessage')).toEqual([
+			{
+				chat_id: CHAT_ID,
+				text: `🎲 Жереб кинуто. У склад: ${link(ihor)}, ${link(taras)}. На лаву: ${link(andriy)}, ${link(oleg)}.`,
+				...replyToCard(card),
+			},
 		]);
 	});
 

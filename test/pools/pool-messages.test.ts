@@ -61,7 +61,6 @@ describe('closedByAuthorText', () => {
 
 describe('drawRefusalToast', () => {
 	it.each([
-		['used', 'Жереб уже кинули'],
 		['not-playing', 'Жереб кидають ті, хто в пулі'],
 		['bench-empty', 'Лава порожня — жереб не потрібен'],
 	] as const)('answers %s with its toast', (refusal, toast) => {

@@ -29,13 +29,12 @@ describe('poolKeyboard', () => {
 	const draw = { text: '🎲 Жереб', callback_data: 'p:7:draw' };
 	const ping = { text: '🔔 Нагадати', callback_data: 'p:7:ping' };
 	const close = { text: '✖️ Закрити', callback_data: 'p:7:close' };
-	const pool = { id: 7, drawn: false };
+	const pool = { id: 7 };
 
 	it.each([
 		['🔔 while someone has yet to answer', pool, { bench: [], unanswered: [4] }, [ping, close]],
 		['🎲 while plays exceed the seats', pool, { bench: [6], unanswered: [] }, [draw, close]],
 		['both, when both hold', pool, { bench: [6], unanswered: [4] }, [draw, ping, close]],
-		['no 🎲 once it was used', { id: 7, drawn: true }, { bench: [6], unanswered: [] }, [close]],
 		[
 			'only ✖️ when everyone answered and all are seated',
 			pool,

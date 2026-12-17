@@ -51,13 +51,17 @@ describe('drawRefusal', () => {
 	const lineup = { players: [1, 2], bench: [3], passed: [4], unanswered: [5] };
 
 	it.each([
-		['used, once the draw happened', true, lineup, 1, 'used'],
-		['not playing, for someone who passed', false, lineup, 4, 'not-playing'],
-		['not playing, for someone who never answered', false, lineup, 5, 'not-playing'],
-		['bench-empty, with nobody to swap', false, { ...lineup, bench: [] }, 1, 'bench-empty'],
-		['none, for a player while the bench waits', false, lineup, 3, undefined],
-	] as const)('is %s', (_case, drawn, shown, userId, refusal) => {
-		expect(drawRefusal(drawn, shown, userId)).toBe(refusal);
+		['not playing, for someone who passed', lineup, 4, 'not-playing'],
+		['not playing, for someone who never answered', lineup, 5, 'not-playing'],
+		['bench-empty, with nobody to swap', { ...lineup, bench: [] }, 1, 'bench-empty'],
+		[
+			'none, for a player while the bench waits, however many draws came before',
+			lineup,
+			3,
+			undefined,
+		],
+	] as const)('is %s', (_case, shown, userId, refusal) => {
+		expect(drawRefusal(shown, userId)).toBe(refusal);
 	});
 });
 

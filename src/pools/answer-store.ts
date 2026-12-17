@@ -31,7 +31,7 @@ export function saveAnswer(sql: SqlStorage, poolId: number, answer: Answer): voi
 	);
 }
 
-/** The draw's new line: every play renumbered, and the draw marked used. */
+/** The draw's new line: every play renumbered, and the pool marked drawn, for its card. */
 export function saveDraw(sql: SqlStorage, poolId: number, plays: readonly Answer[]): void {
 	for (const given of plays) {
 		sql.exec(

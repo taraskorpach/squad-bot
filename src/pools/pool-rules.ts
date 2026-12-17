@@ -54,8 +54,8 @@ export interface DrawResult {
 	bench: number[];
 }
 
-/** Why 🎲 changes nothing: it was used, the one pressing isn't playing, or nobody sits out. */
-export type DrawRefusal = 'used' | 'not-playing' | 'bench-empty';
+/** Why 🎲 changes nothing: the one pressing isn't playing, or nobody sits out. */
+export type DrawRefusal = 'not-playing' | 'bench-empty';
 
 export interface Seats {
 	/** None for a pool without a seat limit: everyone who says Граю plays. */
@@ -160,8 +160,8 @@ export function answer(
 }
 
 /**
- * The one-time draw: `size` players picked uniformly at random from everyone playing, with
- * `random` in [0, 1); with no size, everyone. A draw of 6 for 5 keeps the same squad 1 time in 6.
+ * The draw: `size` players picked uniformly at random from everyone playing, with `random` in
+ * [0, 1); with no size, everyone. A draw of 6 for 5 keeps the same squad 1 time in 6.
  */
 export function draw(
 	size: number | undefined,
@@ -185,13 +185,14 @@ export function draw(
 	};
 }
 
-/** Only someone playing may draw, once, and only while someone sits on the bench. */
+/**
+ * Only someone playing may draw, and only while someone sits on the bench; as often as they like,
+ * so one who joins the bench after a draw is drawn with everyone (Taras, 2026-12-17).
+ */
 export function drawRefusal(
-	drawn: boolean,
 	lineup: { readonly players: readonly number[]; readonly bench: readonly number[] },
 	userId: number,
 ): DrawRefusal | undefined {
-	if (drawn) return 'used';
 	if (![...lineup.players, ...lineup.bench].includes(userId)) return 'not-playing';
 	if (lineup.bench.length === 0) return 'bench-empty';
 	return undefined;

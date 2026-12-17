@@ -141,8 +141,6 @@ export function closedByAuthorText(
 export function drawRefusalToast(refusal: DrawRefusal): string {
 	const { toasts } = texts.pool;
 	switch (refusal) {
-		case 'used':
-			return toasts.drawUsed;
 		case 'not-playing':
 			return toasts.drawNotPlaying;
 		case 'bench-empty':

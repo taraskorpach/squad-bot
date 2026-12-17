@@ -106,14 +106,14 @@ export async function showAnswer(
 	}
 }
 
-/** 🎲: picks the squad once and renumbers the line, in one commit, checked as stored. */
+/** 🎲: picks the squad and renumbers the line, in one commit, checked as stored. */
 export function commitDraw(room: RoomAccess, poolId: number, userId: number): DrawOutcome {
 	return room.tx((sql): DrawOutcome => {
 		const pool = poolById(sql, poolId);
 		if (!pool) return { kind: 'missing' };
 		if (pool.status === 'closed') return { kind: 'closed' };
 		const answers = answersOf(sql, poolId);
-		const refusal = drawRefusal(pool.drawn, lineupOf(pool.size, answers, []), userId);
+		const refusal = drawRefusal(lineupOf(pool.size, answers, []), userId);
 		if (refusal) return { kind: 'refused', refusal };
 		const result = draw(pool.size, answers, () => room.random());
 		saveDraw(sql, poolId, result.answers);
