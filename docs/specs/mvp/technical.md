@@ -259,10 +259,10 @@ None of these imports grammY or touches storage; time and randomness come in as 
   - **Move-ups** are the squad after the answer minus the squad before it, leaving out the person who acted. A player who passes is replaced by the bench head; a bench member who passes moves nobody.
 - **Full.** When the players reach `size` and `squad_announced` is 0, the decision sets the flag to 1 in the same commit, and the handler announces after it.
 - **Draw.**
-  - Allowed while plays exceed `size` and `drawn = 0`.
+  - Allowed while plays exceed `size`, as often as anyone playing likes (since 2026-12-17; it was once, while `drawn = 0`).
   - Picks `size` players uniformly at random from all plays.
   - Renumbers the ranks: the drawn players first, in their join order, then the rest in join order.
-  - Sets `drawn = 1`, and reports the whole squad and the whole bench.
+  - Sets `drawn = 1`, which the card shows, and reports the whole squad and the whole bench.
 - **`/join` target.**
   - A reply resolves its pool through `pool_messages`: an open pool → join that pool; a closed one → the closed reply.
   - No reply, or a reply to anything else → the newest open pool by `opened_at`.
