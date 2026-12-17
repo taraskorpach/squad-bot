@@ -106,7 +106,6 @@ export const texts = {
 			allAnswered: 'Усі вже відповіли',
 			drawn: 'Жереб кинуто 🎲',
 			drawNotPlaying: 'Жереб кидають ті, хто в пулі',
-			drawUsed: 'Жереб уже кинули',
 			benchEmpty: 'Лава порожня — жереб не потрібен',
 			closedByYou: 'Пул закрито',
 			closeNotAuthor: 'Закрити може лише автор',

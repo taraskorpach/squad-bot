@@ -78,7 +78,7 @@ async function pingTap(ctx: TapContext, poolId: number): Promise<void> {
 	}
 }
 
-/** 🎲: a player's one-time draw while someone sits on the bench. */
+/** 🎲: a player's draw while someone sits on the bench, as often as they like. */
 async function drawTap(ctx: TapContext, poolId: number): Promise<void> {
 	const outcome = commitDraw(ctx.room, poolId, ctx.callbackQuery.from.id);
 	switch (outcome.kind) {
